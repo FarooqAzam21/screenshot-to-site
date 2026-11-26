@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## COMFORT WARE architecture
+
+- Store catalog, variant inventory, orders, and settings in Lovable Cloud, with guest checkout validated and transacted server-side, because the owner chose a custom store instead of Shopify and prices or stock must never be trusted from the browser.
+- Keep admin privileges in a protected role table and require role checks in both row policies and server functions, because the custom manager area must stay private even when someone calls its functions directly.
