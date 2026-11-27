@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Menu, X } from "lucide-react";
+import { ArrowRight, Menu, ShoppingBag, X } from "lucide-react";
 import campaign from "@/assets/comfort-ware-campaign.webp";
 import { ClothingRack } from "@/components/ClothingRack";
+import { useStorefront } from "@/components/StorefrontState";
+import { getStorefrontRackProducts } from "@/lib/local-admin.functions";
 
 export const Route = createFileRoute("/")({
+  loader: () => getStorefrontRackProducts(),
   head: () => ({
     meta: [
       { title: "COMFORT WARE — Everyday comfort, considered." },
@@ -27,7 +30,9 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const products = Route.useLoaderData();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { cartCount, openBag } = useStorefront();
   const closeMenu = () => setMenuOpen(false);
 
   return (
@@ -44,16 +49,31 @@ function Index() {
           <a href="#collection" onClick={closeMenu}>
             The collection
           </a>
+          <Link to="/shop" onClick={closeMenu}>
+            Shop
+          </Link>
           <a href="#journal" onClick={closeMenu}>
             Journal
           </a>
           <a className="mobile-contact" href="#journal" onClick={closeMenu}>
             Our point of view <ArrowRight size={14} />
           </a>
+          <Link className="mobile-contact" to="/admin" onClick={closeMenu}>
+            Store manager <ArrowRight size={14} />
+          </Link>
         </nav>
-        <a className="header-contact" href="#journal">
-          Our point of view <ArrowRight size={14} />
-        </a>
+        <Link className="header-contact" to="/shop">
+          Shop the collection <ArrowRight size={14} />
+        </Link>
+        <button
+          type="button"
+          className="header-bag"
+          onClick={openBag}
+          aria-label={`Open bag, ${cartCount} items`}
+        >
+          <ShoppingBag size={17} />
+          <span>{cartCount}</span>
+        </button>
         <button
           className="menu-toggle"
           aria-label={menuOpen ? "Close navigation" : "Open navigation"}
@@ -64,8 +84,7 @@ function Index() {
         </button>
       </header>
 
-      {/* The product catalog is not present in this project yet; keep the rack empty until real records are connected. */}
-      <ClothingRack products={[]} label="COMFORT WARE collection showroom" />
+      <ClothingRack products={products} label="COMFORT WARE collection showroom" />
 
       <section className="manifesto section-wrap" id="philosophy">
         <p className="eyebrow">A note on getting dressed</p>
