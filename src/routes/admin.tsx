@@ -398,7 +398,7 @@ function AdminRoute() {
               variants: group.sizes.map((size) => {
                 const existing = group.variants.find((variant) => variant.size === size);
                 return {
-                  sku: color.trim() ? makeVariantSku(form.name, color, size) : "",
+                  sku: makeVariantSku(form.name, color, size),
                   size,
                   color,
                   stock: existing?.stock ?? "0",
@@ -423,7 +423,7 @@ function AdminRoute() {
           : [
               ...group.variants,
               {
-                sku: group.color.trim() ? makeVariantSku(form.name, group.color, size) : "",
+                sku: makeVariantSku(form.name, group.color, size),
                 size,
                 color: group.color,
                 stock: "0",
@@ -813,8 +813,8 @@ function AdminRoute() {
                         </>
                       ) : (
                         <p className="admin-muted admin-variant-row-hint">
-                          Select one or more sizes above. Each selected size gets its own
-                          automatically generated SKU and editable stock quantity.
+                          Select one or more sizes above. Every size gets an SKU immediately, even
+                          before you enter a color. Stock starts at 0 and stays editable.
                         </p>
                       )}
                       <div className="admin-variant-photos">
