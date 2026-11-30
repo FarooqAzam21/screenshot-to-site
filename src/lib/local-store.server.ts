@@ -199,6 +199,70 @@ export function listLocalProducts() {
   });
 }
 
+export function listLocalOrders() {
+  const db = getLocalDatabase();
+  const orders = db
+    .prepare(
+      `
+      SELECT id, customer_name, email, phone, city, address, payment_method, status,
+        subtotal_cents, created_at
+      FROM orders
+      ORDER BY created_at DESC
+    `,
+    )
+    .all() as unknown as Array<{
+    id: string;
+    customer_name: string;
+    email: string;
+    phone: string;
+    city: string;
+    address: string;
+    payment_method: string;
+    status: string;
+    subtotal_cents: number;
+    created_at: string;
+  }>;
+
+  const getItems = db.prepare(`
+    SELECT product_name, sku, color, size, quantity, unit_price_cents, line_total_cents
+    FROM order_items
+    WHERE order_id = ?
+    ORDER BY rowid
+  `);
+
+  return orders.map((order) => ({
+    id: order.id,
+    customerName: order.customer_name,
+    email: order.email,
+    phone: order.phone,
+    city: order.city,
+    address: order.address,
+    paymentMethod: order.payment_method,
+    status: order.status,
+    subtotalCents: order.subtotal_cents,
+    createdAt: order.created_at,
+    items: (
+      getItems.all(order.id) as unknown as Array<{
+        product_name: string;
+        sku: string;
+        color: string;
+        size: string;
+        quantity: number;
+        unit_price_cents: number;
+        line_total_cents: number;
+      }>
+    ).map((item) => ({
+      productName: item.product_name,
+      sku: item.sku,
+      color: item.color,
+      size: item.size,
+      quantity: item.quantity,
+      unitPriceCents: item.unit_price_cents,
+      lineTotalCents: item.line_total_cents,
+    })),
+  }));
+}
+
 export function listLocalStorefrontProducts() {
   return listLocalProducts()
     .filter((product) => product.status === "active" && product.images.length > 0)

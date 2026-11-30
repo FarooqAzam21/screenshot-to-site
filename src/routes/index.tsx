@@ -1,22 +1,27 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Menu, ShoppingBag, X } from "lucide-react";
-import campaign from "@/assets/comfort-ware-campaign.webp";
-import { ClothingRack } from "@/components/ClothingRack";
+import { ArrowDown, ArrowRight, Menu, ShoppingBag, X } from "lucide-react";
+
+import campaign from "@/assets/WhatsApp Image 2026-11-30 at 4.06.51 PM.jpeg";
+import editorialModel from "@/assets/WhatsApp Image 2026-11-30 at 4.06.52 PM.jpeg";
+import hoodieLineup from "@/assets/WhatsApp Image 2026-11-30 at 4.06.52 PM (1).jpeg";
+import fabricDetail from "@/assets/WhatsApp Image 2026-11-30 at 4.06.52 PM (2).jpeg";
 import { useStorefront } from "@/components/StorefrontState";
-import { getStorefrontRackProducts } from "@/lib/local-admin.functions";
+import { ProductCard } from "@/components/ProductCard";
+import { getStorefrontShopProducts } from "@/lib/local-admin.functions";
+import type { StoreProduct } from "@/lib/storefront-types";
 
 export const Route = createFileRoute("/")({
-  loader: () => getStorefrontRackProducts(),
+  loader: () => getStorefrontShopProducts(),
   head: () => ({
     meta: [
-      { title: "COMFORT WARE — Everyday comfort, considered." },
+      { title: "COMFORT WARE — Everyday comfort, elevated." },
       {
         name: "description",
         content:
-          "A considered wardrobe of everyday essentials. COMFORT WARE is building a quieter kind of comfort.",
+          "Premium everyday clothing, thoughtfully made for ease, movement, and the moments in between.",
       },
-      { property: "og:title", content: "COMFORT WARE — Everyday comfort, considered." },
+      { property: "og:title", content: "COMFORT WARE — Everyday comfort, elevated." },
       {
         property: "og:description",
         content: "A considered wardrobe of everyday essentials.",
@@ -30,50 +35,81 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const products = Route.useLoaderData();
+  const products = Route.useLoaderData() as StoreProduct[];
   const [menuOpen, setMenuOpen] = useState(false);
+  const [headerSolid, setHeaderSolid] = useState(false);
   const { cartCount, openBag } = useStorefront();
   const closeMenu = () => setMenuOpen(false);
+  const featuredProducts = [...products]
+    .sort(
+      (a, b) => Number(b.featured) - Number(a.featured) || b.createdAt.localeCompare(a.createdAt),
+    )
+    .slice(0, 4);
+  const newArrivals = products.filter((product) => product.newArrival).slice(0, 4);
+
+  useEffect(() => {
+    const updateHeader = () => setHeaderSolid(window.scrollY > 48);
+    updateHeader();
+    window.addEventListener("scroll", updateHeader, { passive: true });
+    const elements = document.querySelectorAll<HTMLElement>(".home-reveal");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      elements.forEach((element) => element.classList.add("is-visible"));
+      return () => window.removeEventListener("scroll", updateHeader);
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -35px 0px" },
+    );
+    elements.forEach((element) => observer.observe(element));
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", updateHeader);
+    };
+  }, []);
 
   return (
-    <main>
-      <div className="announcement">A quieter kind of everyday. &nbsp;—&nbsp; COMFORT WARE</div>
-      <header className="site-header">
-        <Link to="/" className="wordmark" aria-label="COMFORT WARE home" onClick={closeMenu}>
-          COMFORT <span>WARE</span>
-        </Link>
+    <main className="home-page">
+      <div className="announcement">
+        A quieter kind of everyday. <span>—</span> COMFORT WARE
+      </div>
+      <header className={`site-header home-header${headerSolid ? " is-scrolled" : ""}`}>
         <nav className={menuOpen ? "main-nav is-open" : "main-nav"} aria-label="Main navigation">
-          <a href="#philosophy" onClick={closeMenu}>
-            Our philosophy
-          </a>
-          <a href="#collection" onClick={closeMenu}>
-            The collection
-          </a>
           <Link to="/shop" onClick={closeMenu}>
             Shop
           </Link>
-          <a href="#journal" onClick={closeMenu}>
-            Journal
+          <a href="#categories" onClick={closeMenu}>
+            Collections
           </a>
-          <a className="mobile-contact" href="#journal" onClick={closeMenu}>
-            Our point of view <ArrowRight size={14} />
+          <a className="mobile-contact" href="#new-arrivals" onClick={closeMenu}>
+            New arrivals <ArrowRight size={14} />
           </a>
-          <Link className="mobile-contact" to="/admin" onClick={closeMenu}>
-            Store manager <ArrowRight size={14} />
-          </Link>
+          <a className="desktop-new-arrivals" href="#essentials" onClick={closeMenu}>
+            The essentials
+          </a>
         </nav>
-        <Link className="header-contact" to="/shop">
-          Shop the collection <ArrowRight size={14} />
+        <Link to="/" className="wordmark" aria-label="COMFORT WARE home" onClick={closeMenu}>
+          COMFORT <span>WARE</span>
         </Link>
-        <button
-          type="button"
-          className="header-bag"
-          onClick={openBag}
-          aria-label={`Open bag, ${cartCount} items`}
-        >
-          <ShoppingBag size={17} />
-          <span>{cartCount}</span>
-        </button>
+        <div className="home-header-tools">
+          <Link className="header-contact" to="/shop">
+            Explore the collection <ArrowRight size={14} />
+          </Link>
+          <button
+            type="button"
+            className="header-bag"
+            onClick={openBag}
+            aria-label={`Open bag, ${cartCount} items`}
+          >
+            <ShoppingBag size={17} />
+            <span>{cartCount}</span>
+          </button>
+        </div>
         <button
           className="menu-toggle"
           aria-label={menuOpen ? "Close navigation" : "Open navigation"}
@@ -84,73 +120,239 @@ function Index() {
         </button>
       </header>
 
-      <ClothingRack products={products} label="COMFORT WARE collection showroom" />
+      <section className="hero home-hero" aria-labelledby="home-title">
+        <img
+          className="hero-image"
+          src={campaign}
+          alt="Model in a black hoodie against a cinematic charcoal backdrop"
+          fetchPriority="high"
+        />
+        <div className="hero-shade" />
+        <div className="hero-copy">
+          <p className="eyebrow light">COMFORT WARE &nbsp; / &nbsp; THE EVERYDAY EDIT</p>
+          <h1 id="home-title">
+            <span className="hero-title-line">
+              <span>EVERYDAY</span>
+            </span>
+            <span className="hero-title-line">
+              <span>
+                <em>COMFORT.</em>
+              </span>
+            </span>
+            <span className="hero-title-line hero-title-last">
+              <span>ELEVATED.</span>
+            </span>
+          </h1>
+          <p className="hero-description">
+            Designed for movement.
+            <br />
+            Made for moments.
+            <br />
+            Built for everyday.
+          </p>
+          <a className="hero-link" href="#categories">
+            Explore the collection <ArrowRight size={16} />
+          </a>
+        </div>
+        <a className="scroll-cue" href="#philosophy" aria-label="Scroll to discover">
+          <ArrowDown size={14} />
+          <span>DISCOVER COMFORT WARE</span>
+        </a>
+        <span className="hero-index">A WARDROBE FOR THE EVERYDAY &nbsp; / &nbsp; 001</span>
+      </section>
 
-      <section className="manifesto section-wrap" id="philosophy">
+      <section className="manifesto section-wrap home-reveal" id="philosophy">
         <p className="eyebrow">A note on getting dressed</p>
         <div className="manifesto-grid">
           <h2>
-            Less, but
+            Designed for everyday.
             <br />
-            <em>better worn.</em>
+            <em>Made to feel different.</em>
           </h2>
           <div className="manifesto-body">
             <p>
-              We believe the best wardrobe is the one that feels like you. Familiar shapes,
-              thoughtful details, and a softness that only gets better with time.
+              Thoughtfully designed essentials that bring together comfort, simplicity, and timeless
+              style.
             </p>
             <p>
-              COMFORT WARE is a study in the everyday: easy layers, considered proportions, and room
-              to move through whatever the day brings.
+              Familiar shapes, considered details, and room to move through whatever the day brings.
+              Less to think about. More to feel good in.
             </p>
-            <a className="text-link" href="#journal">
-              Read our philosophy <ArrowRight size={15} />
-            </a>
+            <Link className="text-link" to="/shop">
+              Discover our point of view <ArrowRight size={15} />
+            </Link>
           </div>
         </div>
       </section>
 
-      <section className="campaign" id="campaign-story" aria-labelledby="collection-title">
-        <img
-          src={campaign}
-          alt="COMFORT WARE campaign: easy layers in a sunlit architectural setting"
-          loading="lazy"
-        />
-        <div className="campaign-caption">
-          <span className="eyebrow light">The first chapter</span>
-          <h2 id="collection-title">
-            An everyday
-            <br />
-            <em>uniform.</em>
-          </h2>
-          <p>
-            Our first collection is taking shape. We’ll share more here as the pieces, fabrics, and
-            fits come together.
-          </p>
-          <a className="hero-link" href="#journal">
-            Read what guides us <ArrowRight size={16} />
-          </a>
+      <section className="home-categories home-reveal" id="categories">
+        <div className="home-section-heading section-wrap">
+          <div>
+            <p className="eyebrow">Find your everyday</p>
+            <h2>
+              Made for <em>your rhythm.</em>
+            </h2>
+          </div>
+          <Link className="text-link" to="/shop">
+            Shop all <ArrowRight size={15} />
+          </Link>
         </div>
-        <span className="campaign-note">STUDY 001 &nbsp;·&nbsp; CITY IN SOFT LIGHT</span>
+        <div className="home-category-grid">
+          <Link className="home-category home-category-1" to="/shop">
+            <img
+              src={editorialModel}
+              alt="A relaxed silhouette in a sculptural concrete setting"
+              loading="lazy"
+            />
+            <span className="home-category-shade" />
+            <span className="home-category-copy">
+              <small>01 &nbsp; / &nbsp; THE CAMPAIGN</small>
+              <strong>Everyday, elevated.</strong>
+              <i>
+                Explore the edit <ArrowRight size={14} />
+              </i>
+            </span>
+          </Link>
+          <Link className="home-category home-category-2" to="/shop">
+            <img
+              src={hoodieLineup}
+              alt="A tonal selection of considered everyday hoodies"
+              loading="lazy"
+            />
+            <span className="home-category-shade" />
+            <span className="home-category-copy">
+              <small>02 &nbsp; / &nbsp; EASY LAYERS</small>
+              <strong>Soft structure.</strong>
+              <i>
+                Explore the edit <ArrowRight size={14} />
+              </i>
+            </span>
+          </Link>
+          <Link className="home-category home-category-3" to="/shop">
+            <img
+              src={fabricDetail}
+              alt="Close-up of a refined garment detail and fabric"
+              loading="lazy"
+            />
+            <span className="home-category-shade" />
+            <span className="home-category-copy">
+              <small>03 &nbsp; / &nbsp; OFF DUTY</small>
+              <strong>Room to move.</strong>
+              <i>
+                Explore the edit <ArrowRight size={14} />
+              </i>
+            </span>
+          </Link>
+        </div>
       </section>
 
-      <section className="journal section-wrap" id="journal">
-        <div className="journal-top">
-          <p className="eyebrow">The COMFORT WARE point of view</p>
-          <span>01 — 03</span>
+      <section className="home-editorial home-reveal" aria-label="The COMFORT WARE philosophy">
+        <div className="home-editorial-image">
+          <img
+            src={editorialModel}
+            alt="Model wearing an everyday hoodie in a concrete arcade"
+            loading="lazy"
+          />
+          <span>STUDY 001 &nbsp; / &nbsp; CITY IN SOFT LIGHT</span>
         </div>
+        <div className="home-editorial-copy">
+          <p className="eyebrow">A quieter kind of everyday</p>
+          <h2>
+            LESS,
+            <br />
+            BUT <em>BETTER.</em>
+          </h2>
+          <p>
+            Everyday pieces. Considered details. Comfort that stays with you. A wardrobe built
+            around the things that matter: ease, longevity, and feeling at home in what you wear.
+          </p>
+          <Link className="text-link" to="/shop">
+            Discover our philosophy <ArrowRight size={15} />
+          </Link>
+        </div>
+      </section>
+
+      <section className="home-statement home-reveal">
+        <p className="eyebrow light">COMFORT WARE</p>
         <h2>
-          Good clothes
+          COMFORT IS NOT JUST
           <br />
-          make room <em>for life.</em>
+          WHAT YOU WEAR.
+          <br />
+          <em>IT’S HOW YOU FEEL.</em>
         </h2>
-        <p className="journal-copy">
-          Not more. Just right. We’re building a wardrobe around the things that matter: comfort,
-          longevity, and feeling at home in what you wear.
-        </p>
-        <a className="text-link" href="#collection">
-          Explore the first chapter <ArrowRight size={15} />
-        </a>
+        <Link className="hero-link" to="/shop">
+          Find your everyday <ArrowRight size={16} />
+        </Link>
+      </section>
+
+      <section className="home-products section-wrap home-reveal" id="essentials">
+        <div className="home-section-heading">
+          <div>
+            <p className="eyebrow">From the current collection</p>
+            <h2>
+              THE <em>ESSENTIALS</em>
+            </h2>
+            <p className="home-section-intro">Real pieces from the COMFORT WARE shop.</p>
+          </div>
+          <Link className="text-link" to="/shop">
+            Shop all pieces <ArrowRight size={15} />
+          </Link>
+        </div>
+        {featuredProducts.length ? (
+          <div className="shop-product-grid home-product-grid">
+            {featuredProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        ) : (
+          <div className="home-products-empty">
+            <p>The first pieces are on their way.</p>
+            <Link className="text-link" to="/shop">
+              Visit the shop <ArrowRight size={15} />
+            </Link>
+          </div>
+        )}
+      </section>
+
+      <section className="home-arrivals section-wrap home-reveal" id="new-arrivals">
+        <div className="home-section-heading">
+          <div>
+            <p className="eyebrow">The latest additions</p>
+            <h2>
+              FRESHLY <em>ARRIVED</em>
+            </h2>
+          </div>
+          <Link className="text-link" to="/shop">
+            View all new arrivals <ArrowRight size={15} />
+          </Link>
+        </div>
+        {newArrivals.length ? (
+          <div className="shop-product-grid home-product-grid">
+            {newArrivals.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        ) : (
+          <div className="home-products-empty home-arrivals-empty">
+            <p>No new arrivals just yet.</p>
+            <span>Explore the current collection and find your everyday pieces.</span>
+            <Link className="text-link" to="/shop">
+              Explore the shop <ArrowRight size={15} />
+            </Link>
+          </div>
+        )}
+      </section>
+
+      <section className="home-newsletter home-reveal">
+        <p className="eyebrow">Notes from COMFORT WARE</p>
+        <h2>
+          A LITTLE MORE <em>COMFORT.</em>
+        </h2>
+        <p>Discover new pieces, collections, and stories as they arrive.</p>
+        <Link className="text-link" to="/shop">
+          Explore the collection <ArrowRight size={15} />
+        </Link>
       </section>
 
       <footer className="site-footer">
@@ -159,19 +361,24 @@ function Index() {
             <Link to="/" className="wordmark footer-mark">
               COMFORT <span>WARE</span>
             </Link>
-            <p>Everyday comfort, considered.</p>
+            <p>Everyday comfort. Elevated.</p>
           </div>
           <div className="footer-right">
             <span className="eyebrow">A considered wardrobe, in the making.</span>
-            <a href="#collection">
-              Explore the first chapter <ArrowRight size={14} />
-            </a>
+            <Link to="/shop">
+              Shop the collection <ArrowRight size={14} />
+            </Link>
+            <a href="#philosophy">Our story</a>
+            <Link to="/admin">Store manager</Link>
           </div>
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} COMFORT WARE</span>
           <span>Made for the everyday.</span>
           <a href="#philosophy">Our philosophy</a>
+        </div>
+        <div className="footer-monogram" aria-hidden="true">
+          COMFORT <span>WARE</span>
         </div>
       </footer>
     </main>

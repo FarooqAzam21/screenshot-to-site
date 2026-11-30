@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowDownUp, ArrowRight, Filter, X } from "lucide-react";
 
-import campaign from "@/assets/comfort-ware-campaign.webp";
+import campaign from "@/assets/WhatsApp Image 2026-11-30 at 4.06.51 PM.jpeg";
 import { ProductCard } from "@/components/ProductCard";
 import { StoreHeader } from "@/components/StoreHeader";
 import { getStorefrontShopProducts } from "@/lib/local-admin.functions";
@@ -102,7 +102,7 @@ function ShopPage() {
       </div>
       <StoreHeader active="shop" />
       <section className="shop-hero">
-        <img src={campaign} alt="COMFORT WARE campaign in a warm architectural setting" />
+        <img src={campaign} alt="COMFORT WARE campaign portrait against a deep charcoal backdrop" />
         <div className="shop-hero-shade" />
         <div className="shop-hero-copy">
           <p className="eyebrow light">COMFORT WARE / THE FIRST CHAPTER</p>

@@ -155,6 +155,15 @@ export const listAdminProducts = createServerFn({ method: "GET" })
     return listLocalProducts();
   });
 
+export const listAdminOrders = createServerFn({ method: "GET" })
+  .middleware([requireLocalAdmin])
+  .handler(async () => {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control", "private, no-store");
+    const { listLocalOrders } = await import("./local-store.server");
+    return listLocalOrders();
+  });
+
 export const saveAdminProduct = createServerFn({ method: "POST" })
   .middleware([requireLocalAdmin])
   .validator(productSchema)

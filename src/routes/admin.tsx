@@ -4,9 +4,11 @@ import {
   Archive,
   ArrowLeft,
   Check,
+  ClipboardList,
   ImagePlus,
   LogOut,
   Plus,
+  RefreshCw,
   Search,
   ShieldCheck,
   Trash2,
@@ -17,6 +19,7 @@ import {
 import {
   archiveAdminProduct,
   getLocalAdminStatus,
+  listAdminOrders,
   listAdminProducts,
   loginLocalAdmin,
   logoutLocalAdmin,
@@ -64,6 +67,27 @@ type Product = {
   variants: ProductVariant[];
   images: ProductImage[];
   updatedAt: string;
+};
+type AdminOrder = {
+  id: string;
+  customerName: string;
+  email: string;
+  phone: string;
+  city: string;
+  address: string;
+  paymentMethod: string;
+  status: string;
+  subtotalCents: number;
+  createdAt: string;
+  items: Array<{
+    productName: string;
+    sku: string;
+    color: string;
+    size: string;
+    quantity: number;
+    unitPriceCents: number;
+    lineTotalCents: number;
+  }>;
 };
 type VariantForm = { sku: string; size: string; color: string; stock: string; groupId?: string };
 type VariantGroupForm = {
@@ -130,6 +154,9 @@ function AdminRoute() {
   const [authenticated, setAuthenticated] = useState(initialStatus.authenticated);
   const [configured, setConfigured] = useState(initialStatus.configured);
   const [products, setProducts] = useState<Product[]>([]);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [activeSection, setActiveSection] = useState<"products" | "orders">("products");
+  const [ordersBusy, setOrdersBusy] = useState(false);
   const [search, setSearch] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
@@ -149,9 +176,24 @@ function AdminRoute() {
     return loaded;
   };
 
+  const refreshOrders = async () => {
+    setOrdersBusy(true);
+    try {
+      const result = await listAdminOrders();
+      setOrders(result as AdminOrder[]);
+    } finally {
+      setOrdersBusy(false);
+    }
+  };
+
   useEffect(() => {
-    if (authenticated)
-      void refreshProducts().catch(() => setError("Could not load the local product catalog."));
+    if (!authenticated) return;
+    void refreshProducts().catch(() => setError("Could not load the local product catalog."));
+    void refreshOrders().catch(() => setError("Could not load local orders."));
+    const refreshTimer = window.setInterval(() => {
+      void refreshOrders().catch(() => setError("Could not refresh local orders."));
+    }, 15_000);
+    return () => window.clearInterval(refreshTimer);
   }, [authenticated]);
 
   const visibleProducts = useMemo(() => {
@@ -166,6 +208,7 @@ function AdminRoute() {
   }, [products, search]);
   const activeCount = products.filter((product) => product.status === "active").length;
   const totalStock = products.reduce((total, product) => total + product.stockTotal, 0);
+  const orderRevenue = orders.reduce((total, order) => total + order.subtotalCents, 0);
 
   const handleLogin = async (event: FormEvent) => {
     event.preventDefault();
@@ -477,6 +520,7 @@ function AdminRoute() {
     await logoutLocalAdmin();
     setAuthenticated(false);
     setProducts([]);
+    setOrders([]);
     setFormOpen(false);
   };
 
@@ -564,9 +608,24 @@ function AdminRoute() {
           COMFORT <b>WARE</b>
         </a>
         <p className="admin-side-label">STORE</p>
-        <a className="admin-side-link is-current" href="#products">
+        <button
+          className={`admin-side-link${activeSection === "products" ? " is-current" : ""}`}
+          type="button"
+          onClick={() => setActiveSection("products")}
+        >
           Products
-        </a>
+        </button>
+        <button
+          className={`admin-side-link${activeSection === "orders" ? " is-current" : ""}`}
+          type="button"
+          onClick={() => {
+            setActiveSection("orders");
+            void refreshOrders().catch(() => setError("Could not load local orders."));
+          }}
+        >
+          <span>Orders</span>
+          {orders.length > 0 && <span className="admin-order-count">{orders.length}</span>}
+        </button>
         <p className="admin-side-label">LOCAL MODE</p>
         <div className="admin-local-indicator">
           <span /> Stored on this computer
@@ -576,7 +635,7 @@ function AdminRoute() {
         </button>
       </aside>
 
-      <section className="admin-main" id="products">
+      <section className="admin-main" id={activeSection}>
         <header className="admin-topbar">
           <span>
             COMFORT WARE <i>/</i> MANAGEMENT
@@ -589,27 +648,62 @@ function AdminRoute() {
           <div className="admin-page-title">
             <div>
               <p className="admin-overline">YOUR STORE, AT A GLANCE</p>
-              <h1>Products</h1>
-              <p className="admin-muted">Manage your catalog, variants, and stock.</p>
+              <h1>{activeSection === "products" ? "Products" : "Orders"}</h1>
+              <p className="admin-muted">
+                {activeSection === "products"
+                  ? "Manage your catalog, variants, and stock."
+                  : "Review customer details, purchased items, and order totals."}
+              </p>
             </div>
-            <button className="admin-primary admin-add" type="button" onClick={beginCreate}>
-              <Plus size={17} /> Add product
-            </button>
+            {activeSection === "products" ? (
+              <button className="admin-primary admin-add" type="button" onClick={beginCreate}>
+                <Plus size={17} /> Add product
+              </button>
+            ) : (
+              <button
+                className="admin-quiet-button admin-refresh-orders"
+                type="button"
+                onClick={() =>
+                  void refreshOrders().catch(() => setError("Could not refresh local orders."))
+                }
+                disabled={ordersBusy}
+              >
+                <RefreshCw size={15} className={ordersBusy ? "is-spinning" : ""} />
+                Refresh orders
+              </button>
+            )}
           </div>
-          <div className="admin-stats">
-            <div>
-              <span>Products</span>
-              <b>{products.length}</b>
+          {activeSection === "products" ? (
+            <div className="admin-stats">
+              <div>
+                <span>Products</span>
+                <b>{products.length}</b>
+              </div>
+              <div>
+                <span>Active listings</span>
+                <b>{activeCount}</b>
+              </div>
+              <div>
+                <span>Units in stock</span>
+                <b>{totalStock.toLocaleString()}</b>
+              </div>
             </div>
-            <div>
-              <span>Active listings</span>
-              <b>{activeCount}</b>
+          ) : (
+            <div className="admin-stats admin-order-stats">
+              <div>
+                <span>All orders</span>
+                <b>{orders.length}</b>
+              </div>
+              <div>
+                <span>Placed orders</span>
+                <b>{orders.filter((order) => order.status === "placed").length}</b>
+              </div>
+              <div>
+                <span>Order value</span>
+                <b>PKR {(orderRevenue / 100).toLocaleString()}</b>
+              </div>
             </div>
-            <div>
-              <span>Units in stock</span>
-              <b>{totalStock.toLocaleString()}</b>
-            </div>
-          </div>
+          )}
 
           {notice && (
             <p className="admin-notice" role="status">
@@ -622,7 +716,7 @@ function AdminRoute() {
             </p>
           )}
 
-          {formOpen && (
+          {activeSection === "products" && formOpen && (
             <form className="admin-product-form" onSubmit={handleSaveProduct}>
               <div className="admin-form-heading">
                 <div>
@@ -1002,90 +1096,161 @@ function AdminRoute() {
             </form>
           )}
 
-          <div className="admin-toolbar">
-            <label className="admin-search">
-              <Search size={16} />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search products, categories, collections"
-              />
-            </label>
-            <span>
-              {visibleProducts.length} {visibleProducts.length === 1 ? "product" : "products"}
-            </span>
-          </div>
-          {visibleProducts.length ? (
-            <div className="admin-product-list">
-              {visibleProducts.map((product) => (
-                <article className="admin-product-row" key={product.id}>
-                  <button
-                    type="button"
-                    className="admin-product-image"
-                    onClick={() => beginEdit(product)}
-                    aria-label={`Edit ${product.name}`}
-                  >
-                    {product.images[0] ? (
-                      <img src={product.images[0].dataUrl} alt="" />
-                    ) : (
-                      <ImagePlus size={19} />
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-product-summary"
-                    onClick={() => beginEdit(product)}
-                  >
-                    <strong>{product.name}</strong>
-                    <span>
-                      {product.category}
-                      {product.collection ? ` · ${product.collection}` : ""}
-                    </span>
-                  </button>
-                  <span className="admin-product-price">
-                    PKR {(product.priceCents / 100).toLocaleString()}
-                    {product.discountPercent > 0 && <small>{product.discountPercent}% off</small>}
-                  </span>
-                  <span className={`admin-status status-${product.status}`}>{product.status}</span>
-                  <span className="admin-stock">{product.stockTotal} units</span>
-                  <div className="admin-row-actions">
-                    <button
-                      type="button"
-                      onClick={() => beginEdit(product)}
-                      aria-label={`Edit ${product.name}`}
-                    >
-                      Edit
-                    </button>
-                    {product.status !== "archived" && (
+          {activeSection === "products" ? (
+            <>
+              <div className="admin-toolbar">
+                <label className="admin-search">
+                  <Search size={16} />
+                  <input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search products, categories, collections"
+                  />
+                </label>
+                <span>
+                  {visibleProducts.length} {visibleProducts.length === 1 ? "product" : "products"}
+                </span>
+              </div>
+              {visibleProducts.length ? (
+                <div className="admin-product-list">
+                  {visibleProducts.map((product) => (
+                    <article className="admin-product-row" key={product.id}>
                       <button
                         type="button"
-                        className="admin-archive-button"
-                        onClick={() => void handleArchive(product)}
-                        aria-label={`Archive ${product.name}`}
+                        className="admin-product-image"
+                        onClick={() => beginEdit(product)}
+                        aria-label={`Edit ${product.name}`}
                       >
-                        <Archive size={15} />
+                        {product.images[0] ? (
+                          <img src={product.images[0].dataUrl} alt="" />
+                        ) : (
+                          <ImagePlus size={19} />
+                        )}
                       </button>
-                    )}
+                      <button
+                        type="button"
+                        className="admin-product-summary"
+                        onClick={() => beginEdit(product)}
+                      >
+                        <strong>{product.name}</strong>
+                        <span>
+                          {product.category}
+                          {product.collection ? ` · ${product.collection}` : ""}
+                        </span>
+                      </button>
+                      <span className="admin-product-price">
+                        PKR {(product.priceCents / 100).toLocaleString()}
+                        {product.discountPercent > 0 && (
+                          <small>{product.discountPercent}% off</small>
+                        )}
+                      </span>
+                      <span className={`admin-status status-${product.status}`}>
+                        {product.status}
+                      </span>
+                      <span className="admin-stock">{product.stockTotal} units</span>
+                      <div className="admin-row-actions">
+                        <button
+                          type="button"
+                          onClick={() => beginEdit(product)}
+                          aria-label={`Edit ${product.name}`}
+                        >
+                          Edit
+                        </button>
+                        {product.status !== "archived" && (
+                          <button
+                            type="button"
+                            className="admin-archive-button"
+                            onClick={() => void handleArchive(product)}
+                            aria-label={`Archive ${product.name}`}
+                          >
+                            <Archive size={15} />
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="admin-empty">
+                  <span>
+                    <Search size={19} />
+                  </span>
+                  <h2>{search ? "No matching products" : "Your catalog starts here."}</h2>
+                  <p>
+                    {search
+                      ? "Try another name, category or collection."
+                      : "Add your first product with real pricing, variants, stock and imagery."}
+                  </p>
+                  {!search && (
+                    <button type="button" className="admin-primary" onClick={beginCreate}>
+                      <Plus size={16} /> Add your first product
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          ) : orders.length ? (
+            <div className="admin-orders-list" aria-live="polite">
+              {orders.map((order) => (
+                <article className="admin-order-card" key={order.id}>
+                  <div className="admin-order-heading">
+                    <div>
+                      <p className="admin-overline">ORDER {order.id.slice(0, 8).toUpperCase()}</p>
+                      <h2>{order.customerName}</h2>
+                    </div>
+                    <div className="admin-order-total">
+                      <span className={`admin-status status-${order.status}`}>{order.status}</span>
+                      <strong>PKR {(order.subtotalCents / 100).toLocaleString()}</strong>
+                    </div>
+                  </div>
+                  <div className="admin-order-meta">
+                    <span>{formatOrderDate(order.createdAt)}</span>
+                    <a href={`mailto:${order.email}`}>{order.email}</a>
+                    <a href={`tel:${order.phone}`}>{order.phone}</a>
+                    <span>{order.city}</span>
+                  </div>
+                  <p className="admin-order-address">{order.address}</p>
+                  <div className="admin-order-items">
+                    <p className="admin-overline">
+                      <ClipboardList size={13} /> ITEMS · {order.items.length}
+                    </p>
+                    {order.items.map((item, index) => (
+                      <div className="admin-order-item" key={`${order.id}-${item.sku}-${index}`}>
+                        <span>
+                          <strong>
+                            {item.quantity} × {item.productName}
+                          </strong>
+                          <small>
+                            {item.color} / {item.size} · SKU {item.sku}
+                          </small>
+                        </span>
+                        <b>PKR {(item.lineTotalCents / 100).toLocaleString()}</b>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="admin-order-payment">
+                    Payment: {order.paymentMethod.replaceAll("_", " ")}
                   </div>
                 </article>
               ))}
             </div>
           ) : (
-            <div className="admin-empty">
+            <div className="admin-empty admin-orders-empty">
               <span>
-                <Search size={19} />
+                <ClipboardList size={19} />
               </span>
-              <h2>{search ? "No matching products" : "Your catalog starts here."}</h2>
-              <p>
-                {search
-                  ? "Try another name, category or collection."
-                  : "Add your first product with real pricing, variants, stock and imagery."}
-              </p>
-              {!search && (
-                <button type="button" className="admin-primary" onClick={beginCreate}>
-                  <Plus size={16} /> Add your first product
-                </button>
-              )}
+              <h2>No orders yet</h2>
+              <p>New customer checkouts will appear here automatically.</p>
+              <button
+                type="button"
+                className="admin-quiet-button"
+                onClick={() =>
+                  void refreshOrders().catch(() => setError("Could not refresh local orders."))
+                }
+                disabled={ordersBusy}
+              >
+                <RefreshCw size={14} /> Check for orders
+              </button>
             </div>
           )}
           <p className="admin-storage-note">
@@ -1109,6 +1274,13 @@ function makeVariantSku(productName: string, color: string, size: string) {
   const colorPart = skuPart(color) || "COLOR";
   const uniquePart = globalThis.crypto.randomUUID().slice(0, 8).toUpperCase();
   return `CW-${productPart}-${colorPart}-${skuPart(size)}-${uniquePart}`.slice(0, 80);
+}
+
+function formatOrderDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short" });
 }
 
 function fileToBase64(file: File) {
