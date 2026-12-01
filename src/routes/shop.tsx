@@ -12,7 +12,17 @@ export const Route = createFileRoute("/shop")({
   head: () => ({
     meta: [
       { title: "Shop the collection | COMFORT WARE" },
-      { name: "description", content: "Shop considered everyday clothing from COMFORT WARE." },
+      {
+        name: "description",
+        content: "Explore everyday clothing with a contemporary Karachi-inspired point of view from COMFORT WARE.",
+      },
+      { property: "og:title", content: "Shop the collection | COMFORT WARE" },
+      {
+        property: "og:description",
+        content: "A considered edit of everyday essentials, inspired by the movement and calm of the coast.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: ShopPage,
@@ -105,13 +115,13 @@ function ShopPage() {
         <img src={campaign} alt="COMFORT WARE campaign portrait against a deep charcoal backdrop" />
         <div className="shop-hero-shade" />
         <div className="shop-hero-copy">
-          <p className="eyebrow light">COMFORT WARE / THE FIRST CHAPTER</p>
+          <p className="eyebrow light">COMFORT WARE / THE KARACHI EDIT</p>
           <h1>
             THE EVERYDAY
             <br />
             <em>COLLECTION.</em>
           </h1>
-          <p>Designed for everyday life. Defined by effortless comfort.</p>
+          <p>Everyday pieces shaped by a city of coastal calm and constant movement.</p>
           <a href="#shop-products" className="hero-link">
             Discover the collection <ArrowRight size={16} />
           </a>

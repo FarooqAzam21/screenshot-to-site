@@ -6,7 +6,16 @@ import { useStorefront } from "@/components/StorefrontState";
 import { formatMoney } from "@/lib/storefront-utils";
 
 export const Route = createFileRoute("/bag")({
-  head: () => ({ meta: [{ title: "Your bag | COMFORT WARE" }] }),
+  head: () => ({
+    meta: [
+      { title: "Your bag | COMFORT WARE" },
+      { name: "description", content: "Review your COMFORT WARE selection before checkout." },
+      { property: "og:title", content: "Your bag | COMFORT WARE" },
+      { property: "og:description", content: "Your selected everyday pieces, ready for checkout." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: BagPage,
 });
 

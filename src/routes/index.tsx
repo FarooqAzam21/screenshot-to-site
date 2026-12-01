@@ -19,14 +19,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Premium everyday clothing, thoughtfully made for ease, movement, and the moments in between.",
+          "Everyday essentials shaped by the spirit of Karachi: relaxed clothing, considered details, and a coastal urban point of view.",
       },
       { property: "og:title", content: "COMFORT WARE — Everyday comfort, elevated." },
       {
         property: "og:description",
-        content: "A considered wardrobe of everyday essentials.",
+        content: "Everyday essentials, inspired by Karachi and designed for wherever the day goes.",
       },
-      { property: "og:image", content: campaign },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -76,7 +75,7 @@ function Index() {
   return (
     <main className="home-page">
       <div className="announcement">
-        A quieter kind of everyday. <span>—</span> COMFORT WARE
+        Everyday essentials <span>—</span> inspired by Karachi
       </div>
       <header className={`site-header home-header${headerSolid ? " is-scrolled" : ""}`}>
         <nav className={menuOpen ? "main-nav is-open" : "main-nav"} aria-label="Main navigation">
@@ -92,6 +91,9 @@ function Index() {
           <a className="desktop-new-arrivals" href="#essentials" onClick={closeMenu}>
             The essentials
           </a>
+          <Link to="/about" onClick={closeMenu}>
+            Our point of view
+          </Link>
         </nav>
         <Link to="/" className="wordmark" aria-label="COMFORT WARE home" onClick={closeMenu}>
           COMFORT <span>WARE</span>
@@ -124,7 +126,7 @@ function Index() {
         <img
           className="hero-image"
           src={campaign}
-          alt="Model in a black hoodie against a cinematic charcoal backdrop"
+          alt="COMFORT WARE campaign portrait in a black hoodie against a charcoal backdrop"
           fetchPriority="high"
         />
         <div className="hero-shade" />
@@ -132,23 +134,19 @@ function Index() {
           <p className="eyebrow light">COMFORT WARE &nbsp; / &nbsp; THE EVERYDAY EDIT</p>
           <h1 id="home-title">
             <span className="hero-title-line">
-              <span>EVERYDAY</span>
+              <span>INSPIRED BY</span>
             </span>
             <span className="hero-title-line">
               <span>
-                <em>COMFORT.</em>
+                <em>KARACHI.</em>
               </span>
             </span>
             <span className="hero-title-line hero-title-last">
-              <span>ELEVATED.</span>
+              <span>WORN EVERYWHERE.</span>
             </span>
           </h1>
           <p className="hero-description">
-            Designed for movement.
-            <br />
-            Made for moments.
-            <br />
-            Built for everyday.
+            Everyday essentials shaped by a city in motion.
           </p>
           <a className="hero-link" href="#categories">
             Explore the collection <ArrowRight size={16} />
@@ -253,21 +251,24 @@ function Index() {
             alt="Model wearing an everyday hoodie in a concrete arcade"
             loading="lazy"
           />
-          <span>STUDY 001 &nbsp; / &nbsp; CITY IN SOFT LIGHT</span>
+          <span>STUDY 001 &nbsp; / &nbsp; KARACHI IN SOFT LIGHT</span>
         </div>
         <div className="home-editorial-copy">
-          <p className="eyebrow">A quieter kind of everyday</p>
+          <p className="eyebrow">An inspiration in contrasts</p>
           <h2>
-            LESS,
+            A CITY THAT
             <br />
-            BUT <em>BETTER.</em>
+            NEVER STANDS
+            <br />
+            <em>STILL.</em>
           </h2>
           <p>
-            Everyday pieces. Considered details. Comfort that stays with you. A wardrobe built
-            around the things that matter: ease, longevity, and feeling at home in what you wear.
+            Karachi’s open coast, enduring concrete, and streets in motion shape a visual point of
+            view. The collection follows that rhythm with easy forms, thoughtful details, and room
+            to move.
           </p>
-          <Link className="text-link" to="/shop">
-            Discover our philosophy <ArrowRight size={15} />
+          <Link className="text-link" to="/about">
+            Discover our point of view <ArrowRight size={15} />
           </Link>
         </div>
       </section>
@@ -291,7 +292,7 @@ function Index() {
           <div>
             <p className="eyebrow">From the current collection</p>
             <h2>
-              THE <em>ESSENTIALS</em>
+              THE <em>EVERYDAY EDIT</em>
             </h2>
             <p className="home-section-intro">Real pieces from the COMFORT WARE shop.</p>
           </div>
@@ -368,14 +369,14 @@ function Index() {
             <Link to="/shop">
               Shop the collection <ArrowRight size={14} />
             </Link>
-            <a href="#philosophy">Our story</a>
+            <Link to="/about">Our story</Link>
             <Link to="/admin">Store manager</Link>
           </div>
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} COMFORT WARE</span>
           <span>Made for the everyday.</span>
-          <a href="#philosophy">Our philosophy</a>
+          <Link to="/about">Our point of view</Link>
         </div>
         <div className="footer-monogram" aria-hidden="true">
           COMFORT <span>WARE</span>

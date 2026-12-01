@@ -27,9 +27,23 @@ export const Route = createFileRoute("/products/$slug")({
               `${loaderData.product.name}, a considered everyday essential from COMFORT WARE.`,
           },
           { property: "og:title", content: `${loaderData.product.name} | COMFORT WARE` },
+          {
+            property: "og:description",
+            content:
+              loaderData.product.description.slice(0, 155) ||
+              `${loaderData.product.name}, a considered everyday essential from COMFORT WARE.`,
+          },
           { property: "og:type", content: "product" },
+          { name: "twitter:card", content: "summary_large_image" },
         ]
-      : [{ title: "Product not found | COMFORT WARE" }],
+      : [
+          { title: "Product not found | COMFORT WARE" },
+          { name: "description", content: "This COMFORT WARE piece is no longer available." },
+          { property: "og:title", content: "Product not found | COMFORT WARE" },
+          { property: "og:description", content: "Explore the latest everyday essentials from COMFORT WARE." },
+          { property: "og:type", content: "website" },
+          { name: "twitter:card", content: "summary_large_image" },
+        ],
   }),
   component: ProductPage,
 });

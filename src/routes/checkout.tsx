@@ -8,7 +8,16 @@ import { placeStorefrontOrder } from "@/lib/local-admin.functions";
 import { formatMoney } from "@/lib/storefront-utils";
 
 export const Route = createFileRoute("/checkout")({
-  head: () => ({ meta: [{ title: "Checkout | COMFORT WARE" }] }),
+  head: () => ({
+    meta: [
+      { title: "Checkout | COMFORT WARE" },
+      { name: "description", content: "Enter delivery details for your COMFORT WARE order." },
+      { property: "og:title", content: "Checkout | COMFORT WARE" },
+      { property: "og:description", content: "Complete your COMFORT WARE order with your delivery details." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: CheckoutPage,
 });
 

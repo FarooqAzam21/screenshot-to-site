@@ -2,10 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Menu, ShoppingBag, X } from "lucide-react";
 
-import campaign from "@/assets/WhatsApp Image 2026-11-30 at 4.06.51 PM.jpeg";
 import { useStorefront } from "@/components/StorefrontState";
 
-export function StoreHeader({ active }: { active?: "shop" | "bag" }) {
+export function StoreHeader({ active }: { active?: "shop" | "bag" | "about" }) {
   const { cartCount, openBag } = useStorefront();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -17,12 +16,7 @@ export function StoreHeader({ active }: { active?: "shop" | "bag" }) {
   }, []);
   const closeMenu = () => setMenuOpen(false);
   return (
-    <header
-      className={`store-header${scrolled ? " is-scrolled" : ""}`}
-      style={{
-        backgroundImage: `linear-gradient(${active === "shop" ? "rgb(17 17 17 / 24%)" : "rgb(250 249 246 / 62%)"}, ${active === "shop" ? "rgb(17 17 17 / 24%)" : "rgb(250 249 246 / 62%)"}), url("${campaign}")`,
-      }}
-    >
+    <header className={`store-header${scrolled ? " is-scrolled" : ""}`}>
       <Link to="/" className="wordmark" aria-label="COMFORT WARE home" onClick={closeMenu}>
         COMFORT <span>WARE</span>
       </Link>
@@ -36,6 +30,13 @@ export function StoreHeader({ active }: { active?: "shop" | "bag" }) {
         <a href="/#essentials" onClick={closeMenu}>
           The essentials
         </a>
+        <Link
+          className={active === "about" ? "is-current" : ""}
+          to="/about"
+          onClick={closeMenu}
+        >
+          Our story
+        </Link>
         <Link to="/admin" onClick={closeMenu}>
           Store manager
         </Link>

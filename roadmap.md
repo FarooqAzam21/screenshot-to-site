@@ -1,10 +1,9 @@
 # COMFORT WARE build roadmap
 
-- [x] Review the brief and establish the supplied brand direction.
-- [x] Use a custom store and management dashboard; do not connect Shopify.
-- [x] Use Pakistani rupees (PKR) for prices and order totals.
-- [ ] Build the public storefront and custom dashboard on Lovable Cloud with real catalog, variant, inventory, cart, and checkout behavior.
-- [x] Confirm the initial store-manager email privately.
-- [ ] Provision the private manager account for the confirmed email, grant its role, and verify authorization.
-- [ ] Set the delivery fee before accepting orders.
-- [ ] Verify core flows, mobile and desktop layouts, page metadata, and project health.
+- [x] Preserve the custom store choice, PKR currency, private manager email, and free delivery setting.
+- [x] Limit this request to customer-facing website design; leave backend and Store Manager unchanged.
+- [ ] Refresh the homepage, shop, product, bag, and checkout presentation with the supplied Karachi-inspired editorial direction.
+- [ ] Add an accessible customer-facing brand story page without unsupported provenance claims.
+- [ ] Verify desktop and mobile layouts, shopping interactions, page metadata, and project health.
+
+Backend and Store Manager work is outside the scope of this design request.
