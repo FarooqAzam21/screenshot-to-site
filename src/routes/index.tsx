@@ -355,7 +355,6 @@ function Index() {
               Shop the collection <ArrowRight size={14} />
             </Link>
             <Link to="/about">Our story</Link>
-            <Link to="/admin">Store manager</Link>
           </div>
         </div>
         <div className="footer-bottom">

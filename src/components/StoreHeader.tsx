@@ -40,9 +40,6 @@ export function StoreHeader({ active }: { active?: "shop" | "bag" | "about" | "p
         >
           Point of view
         </Link>
-        <Link to="/admin" onClick={closeMenu}>
-          Store manager
-        </Link>
       </nav>
       <button
         type="button"
