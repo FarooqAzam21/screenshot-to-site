@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
  * - Keep every @import in this top block, above @theme and the rest of the file. Install an
  *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
@@ -7365,5 +7365,149 @@ main {
 @media (max-width: 760px) {
   .home-page .home-products .home-section-heading h2 {
     font-size: clamp(45px, 11vw, 70px);
+  }
+}
+
+/* Merged Lovable story statement and values, styled within the editorial system. */
+.about-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.78fr);
+  gap: 30px 10%;
+  align-items: end;
+  width: min(1160px, 84%);
+  margin: 0 auto;
+  padding: 110px 0 120px;
+  background: var(--editorial-paper);
+}
+
+.about-lead > .eyebrow {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.about-lead h2 {
+  margin: 0;
+  font: 400 clamp(48px, 6.2vw, 78px)/0.98 var(--font-editorial);
+  letter-spacing: -0.045em;
+}
+
+.about-lead h2 em,
+.about-values-heading h2 em {
+  color: var(--editorial-taupe);
+  font-weight: 400;
+}
+
+.about-lead > div {
+  max-width: 430px;
+  padding-bottom: 4px;
+}
+
+.about-lead > div p {
+  color: #625e58;
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+.about-lead > div p:first-child {
+  color: #25231f;
+  font-size: 14px;
+}
+
+.about-values {
+  padding: 112px 8% 128px;
+  background: var(--editorial-ivory);
+}
+
+.about-values-heading {
+  width: min(1160px, 100%);
+  margin: 0 auto 54px;
+}
+
+.about-values-heading h2 {
+  margin: 13px 0 0;
+  font: 400 60px/1 var(--font-editorial);
+}
+
+.about-values-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(1160px, 100%);
+  margin: 0 auto;
+  border-top: 1px solid #d8d1c7;
+}
+
+.about-values-grid article {
+  padding: 24px 28px 0 0;
+}
+
+.about-values-grid article + article {
+  padding-left: 28px;
+  border-left: 1px solid #d8d1c7;
+}
+
+.about-values-grid article > span {
+  color: #827c74;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+.about-values-grid h3 {
+  margin: 25px 0 9px;
+  font: 400 28px/1.1 var(--font-editorial);
+}
+
+.about-values-grid p {
+  max-width: 260px;
+  margin: 0;
+  color: #625e58;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+@media (max-width: 760px) {
+  .about-lead {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    width: auto;
+    padding: 78px 24px 84px;
+  }
+
+  .about-lead > .eyebrow {
+    grid-column: auto;
+  }
+
+  .about-lead h2 {
+    font-size: 50px;
+  }
+
+  .about-lead > div p {
+    font-size: 12px;
+  }
+
+  .about-values {
+    padding: 72px 24px 80px;
+  }
+
+  .about-values-heading {
+    margin-bottom: 34px;
+  }
+
+  .about-values-heading h2 {
+    font-size: 48px;
+  }
+
+  .about-values-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .about-values-grid article,
+  .about-values-grid article + article {
+    padding: 20px 0 22px;
+    border-left: 0;
+    border-bottom: 1px solid #d8d1c7;
+  }
+
+  .about-values-grid h3 {
+    margin: 13px 0 6px;
   }
 }

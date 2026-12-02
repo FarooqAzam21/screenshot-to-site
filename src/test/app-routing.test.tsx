@@ -14,4 +14,20 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("matches the public brand story page", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    const matches = router.matchRoutes("/about");
+
+    expect(matches.at(-1)?.routeId).toBe("/about");
+  });
+
+  it("matches the public point-of-view page", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    const matches = router.matchRoutes("/point-of-view");
+
+    expect(matches.at(-1)?.routeId).toBe("/point-of-view");
+  });
 });

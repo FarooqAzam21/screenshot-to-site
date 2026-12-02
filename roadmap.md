@@ -2,8 +2,8 @@
 
 - [x] Preserve the custom store choice, PKR currency, private manager email, and free delivery setting.
 - [x] Limit this request to customer-facing website design; leave backend and Store Manager unchanged.
-- [ ] Refresh the homepage, shop, product, bag, and checkout presentation with the supplied Karachi-inspired editorial direction.
-- [ ] Add an accessible customer-facing brand story page without unsupported provenance claims.
+- [x] Refresh the homepage, shop, product, bag, and checkout presentation with the supplied Karachi-inspired editorial direction.
+- [x] Add an accessible customer-facing brand story page without unsupported provenance claims.
 - [ ] Verify desktop and mobile layouts, shopping interactions, page metadata, and project health.
 
 Backend and Store Manager work is outside the scope of this design request.

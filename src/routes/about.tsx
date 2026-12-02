@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+﻿import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowRight } from "lucide-react";
 
 import campaign from "@/assets/WhatsApp Image 2026-11-30 at 4.06.51 PM.jpeg";
@@ -12,12 +12,20 @@ import { useEditorialReveal } from "@/components/useEditorialReveal";
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
-      { title: "Our story | COMFORT WARE" },
+      { title: "Our story & point of view | COMFORT WARE" },
       {
         name: "description",
         content:
-          "Get to know COMFORT WARE: everyday essentials shaped by comfort, considered design, and the rhythm of Karachi.",
+          "Discover the COMFORT WARE story and point of view: everyday essentials shaped by ease, considered design, and the rhythm of Karachi.",
       },
+      { property: "og:title", content: "Our story & point of view | COMFORT WARE" },
+      {
+        property: "og:description",
+        content:
+          "Everyday comfort, considered through relaxed forms, quiet details, and a contemporary Karachi-inspired atmosphere.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AboutPage,
@@ -51,6 +59,25 @@ function AboutPage() {
           </a>
         </div>
         <span className="about-hero-index">A WARDROBE FOR THE EVERYDAY · 001</span>
+      </section>
+
+      <section className="about-lead editorial-reveal">
+        <p className="eyebrow">The idea is simple</p>
+        <h2>
+          Feel good in
+          <br />
+          <em>what feels like you.</em>
+        </h2>
+        <div>
+          <p>
+            COMFORT WARE is a point of view on getting dressed: relaxed essentials, modern lines,
+            and the ease to move through your day your way.
+          </p>
+          <p>
+            We believe the best pieces are the ones you reach for again—simple to wear, easy to make
+            your own, and at home in the everyday.
+          </p>
+        </div>
       </section>
 
       <section className="about-story editorial-reveal" id="our-story">
@@ -104,6 +131,40 @@ function AboutPage() {
             stands still. Karachi teaches us to find beauty in the ordinary, individuality in the
             everyday, and comfort in moving through life on our own terms.
           </p>
+          <p>
+            Its coastal light, enduring architecture, and everyday movement inform a visual language
+            that feels calm, contemporary, and lived in. The influence is in the atmosphere: never a
+            costume, always a point of view.
+          </p>
+          <Link to="/shop" className="editorial-cta">
+            Explore the collection <ArrowRight size={15} />
+          </Link>
+        </div>
+      </section>
+
+      <section className="about-values" aria-labelledby="about-values-title">
+        <div className="about-values-heading editorial-reveal">
+          <p className="eyebrow">The everyday, considered</p>
+          <h2 id="about-values-title">
+            A little more <em>ease.</em>
+          </h2>
+        </div>
+        <div className="about-values-grid">
+          <article className="editorial-reveal">
+            <span>01</span>
+            <h3>Room to move</h3>
+            <p>Relaxed shapes made for the changing pace of an ordinary day.</p>
+          </article>
+          <article className="editorial-reveal">
+            <span>02</span>
+            <h3>Easy to wear</h3>
+            <p>Familiar essentials that leave space for your own way of dressing.</p>
+          </article>
+          <article className="editorial-reveal">
+            <span>03</span>
+            <h3>Quiet by design</h3>
+            <p>Modern lines and thoughtful simplicity, without the noise.</p>
+          </article>
         </div>
       </section>
 
