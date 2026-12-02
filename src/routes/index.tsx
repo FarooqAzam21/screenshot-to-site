@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowRight, Menu, ShoppingBag, X } from "lucide-react";
 
-import campaign from "@/assets/WhatsApp Image 2026-11-30 at 4.06.51 PM.jpeg";
+import campaign from "@/assets/Model_wearing_hoodie_in_Karachi_856cec05_2K.jpg";
 import editorialModel from "@/assets/WhatsApp Image 2026-11-30 at 4.06.52 PM.jpeg";
 import hoodieLineup from "@/assets/WhatsApp Image 2026-11-30 at 4.06.52 PM (1).jpeg";
 import fabricDetail from "@/assets/WhatsApp Image 2026-11-30 at 4.06.52 PM (2).jpeg";
 import { useStorefront } from "@/components/StorefrontState";
 import { ProductCard } from "@/components/ProductCard";
+import { ProductOrbit } from "@/components/ProductOrbit";
 import { getStorefrontShopProducts } from "@/lib/local-admin.functions";
 import type { StoreProduct } from "@/lib/storefront-types";
 
@@ -40,10 +41,11 @@ function Index() {
   const { cartCount, openBag } = useStorefront();
   const closeMenu = () => setMenuOpen(false);
   const featuredProducts = [...products]
+    .filter((product) => product.images.length > 0)
     .sort(
       (a, b) => Number(b.featured) - Number(a.featured) || b.createdAt.localeCompare(a.createdAt),
     )
-    .slice(0, 4);
+    .slice(0, 8);
   const newArrivals = products.filter((product) => product.newArrival).slice(0, 4);
 
   useEffect(() => {
@@ -91,7 +93,7 @@ function Index() {
           <a className="desktop-new-arrivals" href="#essentials" onClick={closeMenu}>
             The essentials
           </a>
-          <Link to="/about" onClick={closeMenu}>
+          <Link to="/point-of-view" onClick={closeMenu}>
             Our point of view
           </Link>
         </nav>
@@ -126,15 +128,15 @@ function Index() {
         <img
           className="hero-image"
           src={campaign}
-          alt="COMFORT WARE campaign portrait in a black hoodie against a charcoal backdrop"
+          alt="Model in a black hoodie with Karachi lettering, with a city monument behind him"
           fetchPriority="high"
         />
         <div className="hero-shade" />
         <div className="hero-copy">
-          <p className="eyebrow light">COMFORT WARE &nbsp; / &nbsp; THE EVERYDAY EDIT</p>
+          <p className="eyebrow light">COMFORT WARE &nbsp; / &nbsp; A KARACHI POINT OF VIEW</p>
           <h1 id="home-title">
             <span className="hero-title-line">
-              <span>INSPIRED BY</span>
+              <span>ROOTED IN</span>
             </span>
             <span className="hero-title-line">
               <span>
@@ -145,9 +147,7 @@ function Index() {
               <span>WORN EVERYWHERE.</span>
             </span>
           </h1>
-          <p className="hero-description">
-            Everyday essentials shaped by a city in motion.
-          </p>
+          <p className="hero-description">Everyday essentials shaped by a city in motion.</p>
           <a className="hero-link" href="#categories">
             Explore the collection <ArrowRight size={16} />
           </a>
@@ -290,30 +290,15 @@ function Index() {
       <section className="home-products section-wrap home-reveal" id="essentials">
         <div className="home-section-heading">
           <div>
-            <p className="eyebrow">From the current collection</p>
-            <h2>
-              THE <em>EVERYDAY EDIT</em>
-            </h2>
-            <p className="home-section-intro">Real pieces from the COMFORT WARE shop.</p>
+            <p className="eyebrow">Essentials for everyday life</p>
+            <h2>EXPLORE THE SHOP</h2>
+            <p className="home-section-intro">Choose a piece and step into its story.</p>
           </div>
           <Link className="text-link" to="/shop">
             Shop all pieces <ArrowRight size={15} />
           </Link>
         </div>
-        {featuredProducts.length ? (
-          <div className="shop-product-grid home-product-grid">
-            {featuredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        ) : (
-          <div className="home-products-empty">
-            <p>The first pieces are on their way.</p>
-            <Link className="text-link" to="/shop">
-              Visit the shop <ArrowRight size={15} />
-            </Link>
-          </div>
-        )}
+        <ProductOrbit products={featuredProducts} />
       </section>
 
       <section className="home-arrivals section-wrap home-reveal" id="new-arrivals">
@@ -376,7 +361,7 @@ function Index() {
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} COMFORT WARE</span>
           <span>Made for the everyday.</span>
-          <Link to="/about">Our point of view</Link>
+          <Link to="/point-of-view">Our point of view</Link>
         </div>
         <div className="footer-monogram" aria-hidden="true">
           COMFORT <span>WARE</span>

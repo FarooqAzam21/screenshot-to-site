@@ -4,7 +4,7 @@ import { Menu, ShoppingBag, X } from "lucide-react";
 
 import { useStorefront } from "@/components/StorefrontState";
 
-export function StoreHeader({ active }: { active?: "shop" | "bag" | "about" }) {
+export function StoreHeader({ active }: { active?: "shop" | "bag" | "about" | "point-of-view" }) {
   const { cartCount, openBag } = useStorefront();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -30,12 +30,15 @@ export function StoreHeader({ active }: { active?: "shop" | "bag" | "about" }) {
         <a href="/#essentials" onClick={closeMenu}>
           The essentials
         </a>
+        <Link className={active === "about" ? "is-current" : ""} to="/about" onClick={closeMenu}>
+          Our story
+        </Link>
         <Link
-          className={active === "about" ? "is-current" : ""}
-          to="/about"
+          className={active === "point-of-view" ? "is-current" : ""}
+          to="/point-of-view"
           onClick={closeMenu}
         >
-          Our story
+          Point of view
         </Link>
         <Link to="/admin" onClick={closeMenu}>
           Store manager
