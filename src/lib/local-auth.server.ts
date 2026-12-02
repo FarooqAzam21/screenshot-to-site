@@ -20,8 +20,14 @@ let failedLoginAttempts = 0;
 
 export function readLocalAdminConfig(): AdminConfig | null {
   const configPath = resolve(process.cwd(), "data/admin-config.json");
-  if (!existsSync(configPath)) return null;
-  const config = JSON.parse(readFileSync(configPath, "utf8")) as Partial<AdminConfig>;
+  const config = existsSync(configPath)
+    ? (JSON.parse(readFileSync(configPath, "utf8")) as Partial<AdminConfig>)
+    : {
+        email: process.env["LOCAL_ADMIN_EMAIL"] || LOCAL_ADMIN_EMAIL,
+        passwordSalt: process.env["LOCAL_ADMIN_PASSWORD_SALT"],
+        passwordHash: process.env["LOCAL_ADMIN_PASSWORD_HASH"],
+        sessionSecret: process.env["LOCAL_ADMIN_SESSION_SECRET"],
+      };
   if (
     config.email !== LOCAL_ADMIN_EMAIL ||
     !config.passwordSalt ||

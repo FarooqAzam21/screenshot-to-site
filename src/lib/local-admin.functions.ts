@@ -11,6 +11,8 @@ const requireLocalAdmin = createMiddleware({ type: "function" }).server(async ({
 export const getStorefrontRackProducts = createServerFn({ method: "GET" }).handler(async () => {
   const { setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "public, max-age=0, must-revalidate");
+  const remote = await import("./postgres-store.server");
+  if (remote.hasPostgresStore()) return remote.listPostgresStorefrontProducts();
   const { listLocalStorefrontProducts } = await import("./local-store.server");
   return listLocalStorefrontProducts();
 });
@@ -18,6 +20,15 @@ export const getStorefrontRackProducts = createServerFn({ method: "GET" }).handl
 export const getStorefrontShopProducts = createServerFn({ method: "GET" }).handler(async () => {
   const { setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "public, max-age=0, must-revalidate");
+  const remote = await import("./postgres-store.server");
+  if (remote.hasPostgresStore()) {
+    try {
+      return await remote.listPostgresShopProducts();
+    } catch (error) {
+      console.error("Postgres storefront product query failed", error);
+      throw error;
+    }
+  }
   const { listLocalShopProducts } = await import("./local-store.server");
   return listLocalShopProducts();
 });
@@ -33,6 +44,8 @@ export const validateStorefrontCartLine = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { setResponseHeader } = await import("@tanstack/react-start/server");
     setResponseHeader("Cache-Control", "private, no-store");
+    const remote = await import("./postgres-store.server");
+    if (remote.hasPostgresStore()) return remote.validatePostgresCartLine(data);
     const { validateLocalCartLine } = await import("./local-store.server");
     return validateLocalCartLine(data);
   });
@@ -60,6 +73,8 @@ export const placeStorefrontOrder = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { setResponseHeader } = await import("@tanstack/react-start/server");
     setResponseHeader("Cache-Control", "private, no-store");
+    const remote = await import("./postgres-store.server");
+    if (remote.hasPostgresStore()) return remote.placePostgresOrder(data);
     const { placeLocalOrder } = await import("./local-store.server");
     return placeLocalOrder(data);
   });
@@ -76,6 +91,8 @@ export const getStorefrontProduct = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { setResponseHeader } = await import("@tanstack/react-start/server");
     setResponseHeader("Cache-Control", "public, max-age=0, must-revalidate");
+    const remote = await import("./postgres-store.server");
+    if (remote.hasPostgresStore()) return remote.getPostgresStorefrontProduct(data.slug);
     const { getLocalStorefrontProduct } = await import("./local-store.server");
     return getLocalStorefrontProduct(data.slug);
   });
@@ -151,6 +168,8 @@ export const listAdminProducts = createServerFn({ method: "GET" })
   .handler(async () => {
     const { setResponseHeader } = await import("@tanstack/react-start/server");
     setResponseHeader("Cache-Control", "private, no-store");
+    const remote = await import("./postgres-store.server");
+    if (remote.hasPostgresStore()) return remote.listPostgresProducts();
     const { listLocalProducts } = await import("./local-store.server");
     return listLocalProducts();
   });
@@ -160,6 +179,8 @@ export const listAdminOrders = createServerFn({ method: "GET" })
   .handler(async () => {
     const { setResponseHeader } = await import("@tanstack/react-start/server");
     setResponseHeader("Cache-Control", "private, no-store");
+    const remote = await import("./postgres-store.server");
+    if (remote.hasPostgresStore()) return remote.listPostgresOrders();
     const { listLocalOrders } = await import("./local-store.server");
     return listLocalOrders();
   });
@@ -168,6 +189,18 @@ export const saveAdminProduct = createServerFn({ method: "POST" })
   .middleware([requireLocalAdmin])
   .validator(productSchema)
   .handler(async ({ data }) => {
+    const remote = await import("./postgres-store.server");
+    if (remote.hasPostgresStore()) {
+      try {
+        const id = await remote.savePostgresProduct(data);
+        return { id };
+      } catch (error) {
+        if (error instanceof Error && /products?_.*unique|duplicate key/i.test(error.message)) {
+          throw new Error("A variant SKU or product slug is already used.");
+        }
+        throw error;
+      }
+    }
     const { saveLocalProduct } = await import("./local-store.server");
     try {
       const id = saveLocalProduct(data);
@@ -184,6 +217,8 @@ export const archiveAdminProduct = createServerFn({ method: "POST" })
   .middleware([requireLocalAdmin])
   .validator(z.object({ id: z.string().uuid() }))
   .handler(async ({ data }) => {
+    const remote = await import("./postgres-store.server");
+    if (remote.hasPostgresStore()) return { archived: await remote.archivePostgresProduct(data.id) };
     const { archiveLocalProduct } = await import("./local-store.server");
     return { archived: archiveLocalProduct(data.id) };
   });
@@ -209,6 +244,20 @@ export const uploadAdminProductImage = createServerFn({ method: "POST" })
     if (bytes.byteLength > 5 * 1024 * 1024) throw new Error("Images must be 5 MB or smaller.");
     if (!hasValidImageSignature(bytes, data.mimeType))
       throw new Error("The selected file is not a valid image of that type.");
+    const remote = await import("./postgres-store.server");
+    if (remote.hasPostgresStore()) {
+      const fileName = data.fileName.replace(/[\\/\0\r\n]/g, "_").slice(0, 200);
+      return {
+        id: await remote.addPostgresProductImage({
+          productId: data.productId,
+          fileName,
+          mimeType: data.mimeType,
+          altText: data.altText,
+          variantColor: data.variantColor ?? "",
+          bytes,
+        }),
+      };
+    }
     const { addLocalProductImage } = await import("./local-store.server");
     const fileName = data.fileName.replace(/[\\/\0\r\n]/g, "_").slice(0, 200);
     return {
@@ -227,6 +276,8 @@ export const removeAdminProductImage = createServerFn({ method: "POST" })
   .middleware([requireLocalAdmin])
   .validator(z.object({ id: z.string().uuid() }))
   .handler(async ({ data }) => {
+    const remote = await import("./postgres-store.server");
+    if (remote.hasPostgresStore()) return { removed: await remote.removePostgresProductImage(data.id) };
     const { removeLocalProductImage } = await import("./local-store.server");
     return { removed: removeLocalProductImage(data.id) };
   });
@@ -235,6 +286,12 @@ export const updateAdminProductImageVariantColor = createServerFn({ method: "POS
   .middleware([requireLocalAdmin])
   .validator(z.object({ id: z.string().uuid(), variantColor: z.string().trim().min(1).max(40) }))
   .handler(async ({ data }) => {
+    const remote = await import("./postgres-store.server");
+    if (remote.hasPostgresStore()) {
+      return {
+        updated: await remote.updatePostgresProductImageVariantColor(data.id, data.variantColor),
+      };
+    }
     const { updateLocalProductImageVariantColor } = await import("./local-store.server");
     return { updated: updateLocalProductImageVariantColor(data.id, data.variantColor) };
   });
