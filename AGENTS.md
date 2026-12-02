@@ -33,3 +33,4 @@ use the editor.
 
 - Store catalog, variant inventory, orders, and settings in Lovable Cloud, with guest checkout validated and transacted server-side, because the owner chose a custom store instead of Shopify and prices or stock must never be trusted from the browser.
 - Keep admin privileges in a protected role table and require role checks in both row policies and server functions, because the custom manager area must stay private even when someone calls its functions directly.
+- Keep shareable customer-facing brand stories in their own leaf routes with page-specific metadata, because each story needs a direct URL and independent search and social previews.
