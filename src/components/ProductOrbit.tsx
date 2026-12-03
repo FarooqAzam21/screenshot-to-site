@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 
@@ -36,6 +43,7 @@ export function ProductOrbit({ products }: { products: StoreProduct[] }) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [hasEntered, setHasEntered] = useState(false);
 
   const orbitProducts = useMemo(
     () =>
@@ -62,6 +70,25 @@ export function ProductOrbit({ products }: { products: StoreProduct[] }) {
     return () => media.removeEventListener("change", update);
   }, []);
 
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    if (!("IntersectionObserver" in window)) {
+      setHasEntered(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        setHasEntered(true);
+        observer.disconnect();
+      },
+      { threshold: 0.12 },
+    );
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
+
   const visibleProducts = useMemo(
     () => (isMobile ? orbitProducts.slice(0, 6) : orbitProducts),
     [isMobile, orbitProducts],
@@ -86,9 +113,7 @@ export function ProductOrbit({ products }: { products: StoreProduct[] }) {
         const radians = (degrees * Math.PI) / 180;
         const depth = Math.sin(radians);
         const depthBlend = (depth + 1) / 2;
-        const distance = Math.abs(
-          ((((degrees - FRONT_ANGLE + 540) % 360) + 360) % 360) - 180,
-        );
+        const distance = Math.abs(((((degrees - FRONT_ANGLE + 540) % 360) + 360) % 360) - 180);
         if (distance < closestDistance) {
           closestDistance = distance;
           closestIndex = index;
@@ -100,8 +125,9 @@ export function ProductOrbit({ products }: { products: StoreProduct[] }) {
         card.style.setProperty("--orbit-scale", `${0.68 + depthBlend * 0.2}`);
         card.style.setProperty("--orbit-opacity", `${0.38 + depthBlend * 0.62}`);
         card.style.zIndex = String(Math.round(8 + depthBlend * 24));
-        card.classList.toggle("is-front", index === closestIndex);
       });
+
+      cards.forEach((card, index) => card.classList.toggle("is-front", index === closestIndex));
 
       if (synchronizeActive && closestIndex !== activeIndexRef.current) {
         activeIndexRef.current = closestIndex;
@@ -226,7 +252,7 @@ export function ProductOrbit({ products }: { products: StoreProduct[] }) {
   return (
     <div className="product-orbit">
       <div
-        className="orbit-stage"
+        className={`orbit-stage${hasEntered ? " is-entered" : ""}`}
         ref={stageRef}
         onPointerDown={beginDrag}
         onPointerMove={moveDrag}
@@ -285,7 +311,12 @@ export function ProductOrbit({ products }: { products: StoreProduct[] }) {
           </div>
         </div>
 
-        <div className="orbit-details" key={selected.product.id} aria-live="polite" aria-atomic="true">
+        <div
+          className="orbit-details"
+          key={selected.product.id}
+          aria-live="polite"
+          aria-atomic="true"
+        >
           <p className="eyebrow">{selected.product.category || "THE EVERYDAY EDIT"}</p>
           <h3>{selected.product.name}</h3>
           <span className="orbit-details-price">
@@ -299,10 +330,14 @@ export function ProductOrbit({ products }: { products: StoreProduct[] }) {
             View product <ArrowRight size={14} />
           </Link>
         </div>
+        <span className="orbit-drag-hint" aria-hidden="true">
+          Drag to explore
+        </span>
       </div>
 
       <div
         className="orbit-controls-caption"
+        role="group"
         aria-label={`Product ${activeIndex + 1} of ${visibleProducts.length}`}
       >
         <span>{String(activeIndex + 1).padStart(2, "0")}</span>

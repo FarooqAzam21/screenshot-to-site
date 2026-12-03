@@ -7514,8 +7514,10 @@ main {
 
 /* COMFORT WARE's responsive orbital product showroom. */
 .home-page .home-products {
-  background: var(--ivory);
-  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 50% 42%, rgb(182 168 153 / 13%), transparent 48%),
+    linear-gradient(155deg, #171716 0%, #101010 58%, #181715 100%);
+  color: var(--ivory);
 }
 
 .home-page .home-products .home-section-heading .eyebrow {
@@ -7523,18 +7525,18 @@ main {
 }
 
 .home-page .home-products .home-section-heading h2 {
-  color: var(--ink);
+  color: var(--ivory);
   font-size: clamp(48px, 7.5vw, 104px);
-  letter-spacing: 0;
+  letter-spacing: -0.045em;
 }
 
 .home-page .home-products .home-section-intro {
-  color: var(--soft-gray);
+  color: rgb(245 242 236 / 66%);
   letter-spacing: 0.11em;
 }
 
 .home-page .home-products .home-section-heading > .text-link {
-  color: var(--ink);
+  color: var(--ivory);
 }
 
 .product-orbit {
@@ -7553,7 +7555,7 @@ main {
   cursor: grab;
   background: radial-gradient(
     ellipse at 50% 47%,
-    color-mix(in oklch, var(--warm-white) 86%, transparent),
+    rgb(245 242 236 / 8%),
     transparent 68%
   );
 }
@@ -7744,19 +7746,19 @@ main {
 
 .orbit-details .eyebrow {
   margin: 0;
-  color: var(--soft-gray);
+  color: var(--taupe);
   font-size: 8px;
 }
 
 .orbit-details h3 {
   max-width: min(680px, 92%);
   margin: 0;
-  color: var(--ink);
+  color: var(--ivory);
   font: 400 clamp(25px, 3vw, 38px)/1 var(--font-editorial);
 }
 
 .orbit-details-price {
-  color: var(--charcoal);
+  color: rgb(245 242 236 / 76%);
   font-size: 11px;
 }
 
@@ -7765,7 +7767,7 @@ main {
   align-items: center;
   gap: 8px;
   margin-top: 2px;
-  color: var(--ink);
+  color: var(--ivory);
   font-size: 9px;
   letter-spacing: 0.14em;
   text-decoration: none;
@@ -7788,7 +7790,7 @@ main {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--soft-gray);
+  color: rgb(245 242 236 / 62%);
   font-size: 9px;
   letter-spacing: 0.12em;
 }
@@ -7797,13 +7799,13 @@ main {
   height: 1px;
   flex: 1;
   overflow: hidden;
-  background: color-mix(in oklch, var(--taupe) 45%, transparent);
+  background: rgb(245 242 236 / 26%);
 }
 
 .orbit-controls-caption b {
   height: 100%;
   display: block;
-  background: var(--charcoal);
+  background: var(--taupe);
   transition: width 0.35s ease;
 }
 
@@ -7813,9 +7815,9 @@ main {
   justify-items: center;
   align-content: center;
   gap: 12px;
-  border-top: 1px solid color-mix(in oklch, var(--taupe) 35%, transparent);
-  border-bottom: 1px solid color-mix(in oklch, var(--taupe) 35%, transparent);
-  color: var(--ink);
+  border-top: 1px solid rgb(245 242 236 / 16%);
+  border-bottom: 1px solid rgb(245 242 236 / 16%);
+  color: var(--ivory);
   text-align: center;
 }
 
@@ -7825,7 +7827,33 @@ main {
 }
 
 .product-orbit-empty .text-link {
-  color: var(--ink);
+  color: var(--ivory);
+}
+
+.orbit-drag-hint {
+  position: absolute;
+  top: 10%;
+  right: clamp(8px, 3vw, 36px);
+  color: rgb(245 242 236 / 48%);
+  font-size: 8px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.orbit-stage.is-entered .orbit-product {
+  animation: orbit-card-arrive 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes orbit-card-arrive {
+  from {
+    filter: blur(4px);
+    translate: 0 12px;
+  }
+  to {
+    filter: blur(0);
+    translate: 0 0;
+  }
 }
 
 @media (max-width: 760px) {
@@ -7903,6 +7931,12 @@ main {
   .orbit-controls-caption {
     margin-top: -1px;
   }
+
+  .orbit-drag-hint {
+    top: 8%;
+    right: 10px;
+    font-size: 7px;
+  }
 }
 
 @media (max-width: 390px) {
@@ -7929,6 +7963,7 @@ main {
   .orbit-product,
   .orbit-product-hover,
   .orbit-center-artwork,
+  .orbit-stage.is-entered .orbit-product,
   .orbit-controls-caption b,
   .orbit-view-product svg {
     animation: none;
