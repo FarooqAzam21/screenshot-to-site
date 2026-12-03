@@ -7511,3 +7511,427 @@ main {
     margin: 13px 0 6px;
   }
 }
+
+/* COMFORT WARE's responsive orbital product showroom. */
+.home-page .home-products {
+  background: var(--ivory);
+  color: var(--ink);
+}
+
+.home-page .home-products .home-section-heading .eyebrow {
+  color: var(--soft-gray);
+}
+
+.home-page .home-products .home-section-heading h2 {
+  color: var(--ink);
+  font-size: clamp(48px, 7.5vw, 104px);
+  letter-spacing: 0;
+}
+
+.home-page .home-products .home-section-intro {
+  color: var(--soft-gray);
+  letter-spacing: 0.11em;
+}
+
+.home-page .home-products .home-section-heading > .text-link {
+  color: var(--ink);
+}
+
+.product-orbit {
+  position: relative;
+  margin-top: clamp(14px, 2vw, 28px);
+}
+
+.orbit-stage {
+  position: relative;
+  height: clamp(570px, 59vw, 720px);
+  overflow: hidden;
+  isolation: isolate;
+  perspective: 1300px;
+  perspective-origin: 50% 45%;
+  touch-action: pan-y;
+  cursor: grab;
+  background: radial-gradient(
+    ellipse at 50% 47%,
+    color-mix(in oklch, var(--warm-white) 86%, transparent),
+    transparent 68%
+  );
+}
+
+.orbit-stage:active {
+  cursor: grabbing;
+}
+
+.orbit-track {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: min(80%, 790px);
+  height: clamp(190px, 29vw, 320px);
+  border: 1px solid color-mix(in oklch, var(--taupe) 36%, transparent);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotateX(68deg);
+  pointer-events: none;
+}
+
+.orbit-track-inner {
+  width: min(64%, 600px);
+  height: clamp(150px, 22vw, 245px);
+  border-color: color-mix(in oklch, var(--taupe) 20%, transparent);
+}
+
+.orbit-ring {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.orbit-product {
+  --orbit-x: 0px;
+  --orbit-y: 0px;
+  --orbit-z: 0px;
+  --orbit-scale: 0.78;
+  --orbit-opacity: 0.65;
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: clamp(110px, 13vw, 158px);
+  height: clamp(170px, 20vw, 238px);
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid color-mix(in oklch, var(--stone) 72%, transparent);
+  border-radius: 4px;
+  background: var(--warm-white);
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  opacity: var(--orbit-opacity);
+  transform: translate(-50%, -50%)
+    translate3d(var(--orbit-x), var(--orbit-y), var(--orbit-z)) scale(var(--orbit-scale));
+  transform-style: preserve-3d;
+  box-shadow: 0 16px 38px -28px color-mix(in oklch, var(--ink) 44%, transparent);
+  transition:
+    scale 0.28s ease,
+    box-shadow 0.28s ease,
+    opacity 0.3s ease;
+  will-change: transform, opacity;
+  pointer-events: auto;
+}
+
+.orbit-product.is-selected {
+  border-color: color-mix(in oklch, var(--taupe) 72%, var(--stone));
+}
+
+.orbit-product.is-hovered,
+.orbit-product:hover,
+.orbit-product:focus-visible {
+  scale: 1.07;
+  opacity: 1;
+  box-shadow: 0 22px 42px -24px color-mix(in oklch, var(--ink) 34%, transparent);
+}
+
+.orbit-product-image {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--warm-white);
+}
+
+.orbit-product-image img {
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  object-fit: contain;
+  user-select: none;
+}
+
+.orbit-product-hover {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 5px;
+  padding: 31px 10px 10px;
+  color: var(--warm-white);
+  background: linear-gradient(
+    0deg,
+    color-mix(in oklch, var(--ink) 89%, transparent),
+    transparent
+  );
+  opacity: 0;
+  transform: translateY(5px);
+  transition:
+    opacity 0.24s ease,
+    transform 0.24s ease;
+  pointer-events: none;
+}
+
+.orbit-product-hover strong {
+  font: 400 14px/1.05 var(--font-editorial);
+}
+
+.orbit-product-hover small {
+  font-size: 9px;
+}
+
+.orbit-product.is-hovered .orbit-product-hover,
+.orbit-product:hover .orbit-product-hover,
+.orbit-product:focus-visible .orbit-product-hover {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.orbit-center {
+  position: absolute;
+  top: 43%;
+  left: 50%;
+  z-index: 5;
+  width: clamp(230px, 26vw, 318px);
+  height: clamp(320px, 34vw, 405px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.orbit-center-artwork {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklch, var(--stone) 56%, transparent);
+  border-radius: 3px;
+  background: color-mix(in oklch, var(--warm-white) 94%, transparent);
+  box-shadow: 0 24px 60px -42px color-mix(in oklch, var(--ink) 38%, transparent);
+  animation: orbit-center-reveal 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.orbit-center-image {
+  width: 100%;
+  height: 100%;
+  padding: 13px;
+  object-fit: contain;
+  user-select: none;
+}
+
+@keyframes orbit-center-reveal {
+  from {
+    opacity: 0;
+    scale: 0.94;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
+.orbit-details {
+  position: absolute;
+  right: 12px;
+  bottom: 30px;
+  left: 12px;
+  z-index: 6;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  text-align: center;
+}
+
+.orbit-details .eyebrow {
+  margin: 0;
+  color: var(--soft-gray);
+  font-size: 8px;
+}
+
+.orbit-details h3 {
+  max-width: min(680px, 92%);
+  margin: 0;
+  color: var(--ink);
+  font: 400 clamp(25px, 3vw, 38px)/1 var(--font-editorial);
+}
+
+.orbit-details-price {
+  color: var(--charcoal);
+  font-size: 11px;
+}
+
+.orbit-view-product {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  color: var(--ink);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  text-transform: uppercase;
+  pointer-events: auto;
+}
+
+.orbit-view-product svg {
+  transition: transform 0.2s ease;
+}
+
+.orbit-view-product:hover svg,
+.orbit-view-product:focus-visible svg {
+  transform: translateX(3px);
+}
+
+.orbit-controls-caption {
+  width: 166px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--soft-gray);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+.orbit-controls-caption i {
+  height: 1px;
+  flex: 1;
+  overflow: hidden;
+  background: color-mix(in oklch, var(--taupe) 45%, transparent);
+}
+
+.orbit-controls-caption b {
+  height: 100%;
+  display: block;
+  background: var(--charcoal);
+  transition: width 0.35s ease;
+}
+
+.product-orbit-empty {
+  min-height: 220px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  border-top: 1px solid color-mix(in oklch, var(--taupe) 35%, transparent);
+  border-bottom: 1px solid color-mix(in oklch, var(--taupe) 35%, transparent);
+  color: var(--ink);
+  text-align: center;
+}
+
+.product-orbit-empty p {
+  margin: 0;
+  font: 400 28px/1.1 var(--font-editorial);
+}
+
+.product-orbit-empty .text-link {
+  color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .home-page .home-products .home-section-heading {
+    align-items: flex-start;
+  }
+
+  .home-page .home-products .home-section-heading h2 {
+    max-width: 420px;
+    font-size: 42px;
+  }
+
+  .home-page .home-products .home-section-heading > .text-link {
+    display: none;
+  }
+
+  .home-page .home-products .home-section-intro {
+    max-width: 320px;
+    font-size: 9px;
+    line-height: 1.6;
+  }
+
+  .orbit-stage {
+    height: 560px;
+    perspective: 900px;
+    perspective-origin: 50% 44%;
+  }
+
+  .orbit-track {
+    top: 45%;
+    width: 86%;
+    height: 230px;
+  }
+
+  .orbit-track-inner {
+    width: 68%;
+    height: 172px;
+  }
+
+  .orbit-product {
+    width: clamp(96px, 28vw, 114px);
+    height: clamp(148px, 42vw, 174px);
+  }
+
+  .orbit-product-hover {
+    padding: 27px 8px 8px;
+  }
+
+  .orbit-product-hover strong {
+    font-size: 12px;
+  }
+
+  .orbit-center {
+    top: 41%;
+    width: clamp(172px, 48vw, 212px);
+    height: clamp(236px, 66vw, 278px);
+  }
+
+  .orbit-center-image {
+    padding: 8px;
+  }
+
+  .orbit-details {
+    right: 8px;
+    bottom: 20px;
+    left: 8px;
+    gap: 6px;
+  }
+
+  .orbit-details h3 {
+    max-width: 95%;
+    font-size: 27px;
+  }
+
+  .orbit-controls-caption {
+    margin-top: -1px;
+  }
+}
+
+@media (max-width: 390px) {
+  .orbit-stage {
+    height: 530px;
+  }
+
+  .orbit-product {
+    width: 96px;
+    height: 146px;
+  }
+
+  .orbit-center {
+    width: 170px;
+    height: 228px;
+  }
+
+  .orbit-details {
+    bottom: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-product,
+  .orbit-product-hover,
+  .orbit-center-artwork,
+  .orbit-controls-caption b,
+  .orbit-view-product svg {
+    animation: none;
+    transition: none;
+  }
+}

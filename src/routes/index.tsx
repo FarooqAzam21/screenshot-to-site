@@ -292,7 +292,7 @@ function Index() {
           <div>
             <p className="eyebrow">Essentials for everyday life</p>
             <h2>EXPLORE THE SHOP</h2>
-            <p className="home-section-intro">Choose a piece and step into its story.</p>
+            <p className="home-section-intro">EVERYDAY ESSENTIALS. DIFFERENT PERSPECTIVES.</p>
           </div>
           <Link className="text-link" to="/shop">
             Shop all pieces <ArrowRight size={15} />
