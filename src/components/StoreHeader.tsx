@@ -17,11 +17,22 @@ export function StoreHeader({ active }: { active?: "shop" | "bag" | "about" | "p
   const closeMenu = () => setMenuOpen(false);
   return (
     <header className={`store-header${scrolled ? " is-scrolled" : ""}`}>
-      <Link to="/" className="wordmark" aria-label="COMFORT WARE home" onClick={closeMenu}>
+      <Link
+        to="/"
+        preload="intent"
+        className="wordmark"
+        aria-label="COMFORT WARE home"
+        onClick={closeMenu}
+      >
         COMFORT <span>WARE</span>
       </Link>
       <nav className={menuOpen ? "is-open" : ""} aria-label="Store navigation">
-        <Link className={active === "shop" ? "is-current" : ""} to="/shop" onClick={closeMenu}>
+        <Link
+          preload="intent"
+          className={active === "shop" ? "is-current" : ""}
+          to="/shop"
+          onClick={closeMenu}
+        >
           Shop
         </Link>
         <a href="/#categories" onClick={closeMenu}>
@@ -30,11 +41,17 @@ export function StoreHeader({ active }: { active?: "shop" | "bag" | "about" | "p
         <a href="/#essentials" onClick={closeMenu}>
           The essentials
         </a>
-        <Link className={active === "about" ? "is-current" : ""} to="/about" onClick={closeMenu}>
+        <Link
+          preload="intent"
+          className={active === "about" ? "is-current" : ""}
+          to="/about"
+          onClick={closeMenu}
+        >
           Our story
         </Link>
         <Link
           className={active === "point-of-view" ? "is-current" : ""}
+          preload="intent"
           to="/point-of-view"
           onClick={closeMenu}
         >
