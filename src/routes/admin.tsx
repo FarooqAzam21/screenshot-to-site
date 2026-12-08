@@ -18,6 +18,7 @@ import {
 
 import {
   archiveAdminProduct,
+  bulkUpdateAdminProducts,
   getLocalAdminStatus,
   listAdminOrders,
   listAdminProducts,
@@ -158,6 +159,11 @@ function AdminRoute() {
   const [activeSection, setActiveSection] = useState<"products" | "orders">("products");
   const [ordersBusy, setOrdersBusy] = useState(false);
   const [search, setSearch] = useState("");
+  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+  const [bulkAction, setBulkAction] = useState<
+    "discount" | "publish" | "draft" | "feature" | "unfeature" | "archive"
+  >("discount");
+  const [bulkDiscount, setBulkDiscount] = useState("10");
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [form, setForm] = useState<ProductForm>(emptyForm);
@@ -189,12 +195,17 @@ function AdminRoute() {
   useEffect(() => {
     if (!authenticated) return;
     void refreshProducts().catch(() => setError("Could not load the local product catalog."));
+  }, [authenticated]);
+
+  useEffect(() => {
+    if (!authenticated || activeSection !== "orders") return;
     void refreshOrders().catch(() => setError("Could not load local orders."));
     const refreshTimer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
       void refreshOrders().catch(() => setError("Could not refresh local orders."));
-    }, 15_000);
+    }, 60_000);
     return () => window.clearInterval(refreshTimer);
-  }, [authenticated]);
+  }, [authenticated, activeSection]);
 
   const visibleProducts = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -396,6 +407,52 @@ function AdminRoute() {
       setNotice("Product archived.");
     } catch (reason) {
       setError(messageOf(reason, "Could not archive the product."));
+    }
+  };
+
+  const handleBulkAction = async () => {
+    if (!selectedProductIds.length) return;
+    if (
+      bulkAction === "archive" &&
+      !window.confirm(`Archive ${selectedProductIds.length} selected products?`)
+    )
+      return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const update =
+        bulkAction === "discount"
+          ? { action: "discount" as const, value: Number(bulkDiscount) }
+          : bulkAction === "publish"
+            ? { action: "status" as const, value: "active" as const }
+            : bulkAction === "draft"
+              ? { action: "status" as const, value: "draft" as const }
+              : bulkAction === "feature"
+                ? { action: "featured" as const, value: true }
+                : bulkAction === "unfeature"
+                  ? { action: "featured" as const, value: false }
+                  : { action: "archive" as const };
+      const result = await bulkUpdateAdminProducts({ data: { ids: selectedProductIds, update } });
+      await refreshProducts();
+      setSelectedProductIds([]);
+      const label =
+        bulkAction === "discount"
+          ? `Discount updated to ${bulkDiscount}%`
+          : bulkAction === "publish"
+            ? "Products published"
+            : bulkAction === "draft"
+              ? "Products moved to draft"
+              : bulkAction === "feature"
+                ? "Products featured"
+                : bulkAction === "unfeature"
+                  ? "Featured status removed"
+                  : "Products archived";
+      setNotice(`${label} for ${result.updated} product${result.updated === 1 ? "" : "s"}.`);
+    } catch (reason) {
+      setError(messageOf(reason, "Could not apply the bulk action."));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -618,10 +675,7 @@ function AdminRoute() {
         <button
           className={`admin-side-link${activeSection === "orders" ? " is-current" : ""}`}
           type="button"
-          onClick={() => {
-            setActiveSection("orders");
-            void refreshOrders().catch(() => setError("Could not load local orders."));
-          }}
+          onClick={() => setActiveSection("orders")}
         >
           <span>Orders</span>
           {orders.length > 0 && <span className="admin-order-count">{orders.length}</span>}
@@ -1111,10 +1165,97 @@ function AdminRoute() {
                   {visibleProducts.length} {visibleProducts.length === 1 ? "product" : "products"}
                 </span>
               </div>
+              {visibleProducts.length > 0 && (
+                <div className="admin-bulk-toolbar">
+                  <label className="admin-bulk-select">
+                    <input
+                      type="checkbox"
+                      checked={visibleProducts.every((product) =>
+                        selectedProductIds.includes(product.id),
+                      )}
+                      onChange={(event) => {
+                        const visibleIds = visibleProducts.map((product) => product.id);
+                        setSelectedProductIds((current) =>
+                          event.target.checked
+                            ? [...new Set([...current, ...visibleIds])]
+                            : current.filter((id) => !visibleIds.includes(id)),
+                        );
+                      }}
+                    />
+                    Select all {visibleProducts.length} matching
+                  </label>
+                  {selectedProductIds.length > 0 && (
+                    <div className="admin-bulk-actions">
+                      <span>{selectedProductIds.length} selected</span>
+                      <select
+                        aria-label="Bulk product action"
+                        value={bulkAction}
+                        onChange={(event) => setBulkAction(event.target.value as typeof bulkAction)}
+                      >
+                        <option value="discount">Set discount</option>
+                        <option value="publish">Publish</option>
+                        <option value="draft">Move to draft</option>
+                        <option value="feature">Feature</option>
+                        <option value="unfeature">Remove featured</option>
+                        <option value="archive">Archive</option>
+                      </select>
+                      {bulkAction === "discount" && (
+                        <label className="admin-bulk-discount">
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="1"
+                            value={bulkDiscount}
+                            onChange={(event) => setBulkDiscount(event.target.value)}
+                            aria-label="Discount percentage"
+                          />
+                          %
+                        </label>
+                      )}
+                      <button
+                        type="button"
+                        className="admin-primary admin-bulk-apply"
+                        onClick={() => void handleBulkAction()}
+                        disabled={
+                          busy ||
+                          (bulkAction === "discount" &&
+                            (bulkDiscount === "" ||
+                              Number(bulkDiscount) < 0 ||
+                              Number(bulkDiscount) > 100))
+                        }
+                      >
+                        {busy ? "Applying…" : "Apply"}
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-quiet-button"
+                        onClick={() => setSelectedProductIds([])}
+                        disabled={busy}
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
               {visibleProducts.length ? (
                 <div className="admin-product-list">
                   {visibleProducts.map((product) => (
                     <article className="admin-product-row" key={product.id}>
+                      <label className="admin-product-select" aria-label={`Select ${product.name}`}>
+                        <input
+                          type="checkbox"
+                          checked={selectedProductIds.includes(product.id)}
+                          onChange={(event) =>
+                            setSelectedProductIds((current) =>
+                              event.target.checked
+                                ? [...current, product.id]
+                                : current.filter((id) => id !== product.id),
+                            )
+                          }
+                        />
+                      </label>
                       <button
                         type="button"
                         className="admin-product-image"

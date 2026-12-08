@@ -218,9 +218,31 @@ export const archiveAdminProduct = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.string().uuid() }))
   .handler(async ({ data }) => {
     const remote = await import("./postgres-store.server");
-    if (remote.hasPostgresStore()) return { archived: await remote.archivePostgresProduct(data.id) };
+    if (remote.hasPostgresStore())
+      return { archived: await remote.archivePostgresProduct(data.id) };
     const { archiveLocalProduct } = await import("./local-store.server");
     return { archived: archiveLocalProduct(data.id) };
+  });
+
+const bulkProductActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("discount"), value: z.number().min(0).max(100) }),
+  z.object({ action: z.literal("status"), value: z.enum(["active", "draft"]) }),
+  z.object({ action: z.literal("featured"), value: z.boolean() }),
+  z.object({ action: z.literal("archive") }),
+]);
+
+export const bulkUpdateAdminProducts = createServerFn({ method: "POST" })
+  .middleware([requireLocalAdmin])
+  .validator(
+    z.object({ ids: z.array(z.string().uuid()).min(1).max(500), update: bulkProductActionSchema }),
+  )
+  .handler(async ({ data }) => {
+    const remote = await import("./postgres-store.server");
+    if (remote.hasPostgresStore()) {
+      return { updated: await remote.bulkUpdatePostgresProducts(data.ids, data.update) };
+    }
+    const { bulkUpdateLocalProducts } = await import("./local-store.server");
+    return { updated: bulkUpdateLocalProducts(data.ids, data.update) };
   });
 
 const imageSchema = z.object({
@@ -277,7 +299,8 @@ export const removeAdminProductImage = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.string().uuid() }))
   .handler(async ({ data }) => {
     const remote = await import("./postgres-store.server");
-    if (remote.hasPostgresStore()) return { removed: await remote.removePostgresProductImage(data.id) };
+    if (remote.hasPostgresStore())
+      return { removed: await remote.removePostgresProductImage(data.id) };
     const { removeLocalProductImage } = await import("./local-store.server");
     return { removed: removeLocalProductImage(data.id) };
   });

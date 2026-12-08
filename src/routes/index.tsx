@@ -14,6 +14,7 @@ import type { StoreProduct } from "@/lib/storefront-types";
 
 export const Route = createFileRoute("/")({
   loader: () => getStorefrontShopProducts(),
+  staleTime: 15_000,
   head: () => ({
     meta: [
       { title: "COMFORT WARE — Everyday comfort, elevated." },
@@ -38,6 +39,7 @@ function Index() {
   const products = Route.useLoaderData() as StoreProduct[];
   const [menuOpen, setMenuOpen] = useState(false);
   const [headerSolid, setHeaderSolid] = useState(false);
+  const [saleSlide, setSaleSlide] = useState(false);
   const { cartCount, openBag } = useStorefront();
   const closeMenu = () => setMenuOpen(false);
   const featuredProducts = [...products]
@@ -72,6 +74,11 @@ function Index() {
       observer.disconnect();
       window.removeEventListener("scroll", updateHeader);
     };
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setSaleSlide((current) => !current), 5_000);
+    return () => window.clearInterval(timer);
   }, []);
 
   return (
@@ -133,24 +140,60 @@ function Index() {
         />
         <div className="hero-shade" />
         <div className="hero-copy">
-          <p className="eyebrow light">COMFORT WARE &nbsp; / &nbsp; A KARACHI POINT OF VIEW</p>
-          <h1 id="home-title">
-            <span className="hero-title-line">
-              <span>ROOTED IN</span>
-            </span>
-            <span className="hero-title-line">
-              <span>
-                <em>KARACHI.</em>
-              </span>
-            </span>
-            <span className="hero-title-line hero-title-last">
-              <span>WORN EVERYWHERE.</span>
-            </span>
-          </h1>
-          <p className="hero-description">Everyday essentials shaped by a city in motion.</p>
-          <a className="hero-link" href="#categories">
-            Explore the collection <ArrowRight size={16} />
-          </a>
+          <div
+            className={`hero-copy-slide${saleSlide ? " is-sale-slide" : ""}`}
+            key={saleSlide ? "sale" : "story"}
+          >
+            <p className="eyebrow light">
+              {saleSlide ? (
+                <>12.12 SALE &nbsp; / &nbsp; ONLINE NOW</>
+              ) : (
+                <>COMFORT WARE &nbsp; / &nbsp; A KARACHI POINT OF VIEW</>
+              )}
+            </p>
+            <h1 id="home-title" className={saleSlide ? "is-sale-heading" : ""}>
+              {saleSlide ? (
+                <>
+                  <span className="hero-title-line">
+                    <span>12.12 SALE</span>
+                  </span>
+                  <span className="hero-title-line">
+                    <span>
+                      IS LIVE <em>NOW.</em>
+                    </span>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="hero-title-line">
+                    <span>ROOTED IN</span>
+                  </span>
+                  <span className="hero-title-line">
+                    <span>
+                      <em>KARACHI.</em>
+                    </span>
+                  </span>
+                  <span className="hero-title-line hero-title-last">
+                    <span>WORN EVERYWHERE.</span>
+                  </span>
+                </>
+              )}
+            </h1>
+            <p className="hero-description">
+              {saleSlide
+                ? "Shop the 12.12 sale before it ends on 31 December."
+                : "Everyday essentials shaped by a city in motion."}
+            </p>
+            {saleSlide ? (
+              <Link className="hero-link" to="/shop">
+                Shop the sale <ArrowRight size={16} />
+              </Link>
+            ) : (
+              <a className="hero-link" href="#categories">
+                Explore the collection <ArrowRight size={16} />
+              </a>
+            )}
+          </div>
         </div>
         <a className="scroll-cue" href="#philosophy" aria-label="Scroll to discover">
           <ArrowDown size={14} />

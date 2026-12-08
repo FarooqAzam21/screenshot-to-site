@@ -134,36 +134,66 @@ export function getLocalDatabase() {
   return database;
 }
 
-export function listLocalProducts() {
+export function listLocalProducts(
+  options: { imageLimit?: number; status?: string; slug?: string } = {},
+) {
   const db = getLocalDatabase();
+  const filters = [
+    ...(options.status ? ["status = ?"] : []),
+    ...(options.slug ? ["slug = ?"] : []),
+  ];
+  const filterValues = [
+    ...(options.status ? [options.status] : []),
+    ...(options.slug ? [options.slug] : []),
+  ];
   const products = db
     .prepare(
       `
     SELECT id, slug, name, description, category, collection, price_cents,
       discount_percent, status, featured, new_arrival, tags_json, created_at, updated_at
-    FROM products
+    FROM products ${filters.length ? `WHERE ${filters.join(" AND ")}` : ""}
     ORDER BY updated_at DESC
   `,
     )
-    .all() as unknown as ProductRow[];
+    .all(...filterValues) as unknown as ProductRow[];
+
+  if (!products.length) return [];
+  const productIds = products.map((product) => product.id);
+  const placeholders = productIds.map(() => "?").join(", ");
+  const variants = db
+    .prepare(
+      `SELECT product_id, id, sku, size, color, stock FROM product_variants
+       WHERE product_id IN (${placeholders}) ORDER BY color, size`,
+    )
+    .all(...productIds) as unknown as Array<VariantRow & { product_id: string }>;
+  const imageColumns = "product_id, id, file_name, mime_type, alt_text, variant_color, data";
+  const imageSql = options.imageLimit
+    ? `SELECT ${imageColumns} FROM (
+        SELECT ${imageColumns}, ROW_NUMBER() OVER (PARTITION BY product_id ORDER BY created_at, rowid) AS image_rank
+        FROM product_images WHERE product_id IN (${placeholders})
+      ) WHERE image_rank <= ? ORDER BY product_id, image_rank`
+    : `SELECT ${imageColumns} FROM product_images WHERE product_id IN (${placeholders}) ORDER BY created_at, rowid`;
+  const images = db
+    .prepare(imageSql)
+    .all(
+      ...(options.imageLimit ? [...productIds, options.imageLimit] : productIds),
+    ) as unknown as Array<ImageRow & { product_id: string }>;
+  const variantsByProduct = new Map<string, VariantRow[]>();
+  const imagesByProduct = new Map<string, ImageRow[]>();
+  for (const variant of variants) {
+    const items = variantsByProduct.get(variant.product_id) ?? [];
+    items.push(variant);
+    variantsByProduct.set(variant.product_id, items);
+  }
+  for (const image of images) {
+    const items = imagesByProduct.get(image.product_id) ?? [];
+    items.push(image);
+    imagesByProduct.set(image.product_id, items);
+  }
 
   return products.map((product) => {
-    const variants = db
-      .prepare(
-        `
-      SELECT id, sku, size, color, stock
-      FROM product_variants WHERE product_id = ? ORDER BY color, size
-    `,
-      )
-      .all(product.id) as unknown as VariantRow[];
-    const images = db
-      .prepare(
-        `
-      SELECT id, file_name, mime_type, alt_text, variant_color, data
-      FROM product_images WHERE product_id = ? ORDER BY created_at
-    `,
-      )
-      .all(product.id) as unknown as ImageRow[];
+    const productVariants = variantsByProduct.get(product.id) ?? [];
+    const productImages = imagesByProduct.get(product.id) ?? [];
     return {
       id: product.id,
       slug: product.slug,
@@ -179,15 +209,15 @@ export function listLocalProducts() {
       tags: JSON.parse(String(product.tags_json)) as string[],
       createdAt: product.created_at,
       updatedAt: product.updated_at,
-      stockTotal: variants.reduce((total, variant) => total + Number(variant.stock), 0),
-      variants: variants.map((variant) => ({
+      stockTotal: productVariants.reduce((total, variant) => total + Number(variant.stock), 0),
+      variants: productVariants.map((variant) => ({
         id: variant.id,
         sku: variant.sku,
         size: variant.size,
         color: variant.color,
         stock: variant.stock,
       })),
-      images: images.map((image) => ({
+      images: productImages.map((image) => ({
         id: image.id,
         fileName: image.file_name,
         mimeType: image.mime_type,
@@ -222,13 +252,31 @@ export function listLocalOrders() {
     subtotal_cents: number;
     created_at: string;
   }>;
+  if (!orders.length) return [];
 
-  const getItems = db.prepare(`
-    SELECT product_name, sku, color, size, quantity, unit_price_cents, line_total_cents
-    FROM order_items
-    WHERE order_id = ?
-    ORDER BY rowid
-  `);
+  const items = db
+    .prepare(
+      `
+      SELECT order_id, product_name, sku, color, size, quantity, unit_price_cents, line_total_cents
+      FROM order_items WHERE order_id IN (${orders.map(() => "?").join(", ")}) ORDER BY rowid
+    `,
+    )
+    .all(...orders.map((order) => order.id)) as unknown as Array<{
+    order_id: string;
+    product_name: string;
+    sku: string;
+    color: string;
+    size: string;
+    quantity: number;
+    unit_price_cents: number;
+    line_total_cents: number;
+  }>;
+  const itemsByOrder = new Map<string, typeof items>();
+  for (const item of items) {
+    const orderItems = itemsByOrder.get(item.order_id) ?? [];
+    orderItems.push(item);
+    itemsByOrder.set(item.order_id, orderItems);
+  }
 
   return orders.map((order) => ({
     id: order.id,
@@ -241,17 +289,7 @@ export function listLocalOrders() {
     status: order.status,
     subtotalCents: order.subtotal_cents,
     createdAt: order.created_at,
-    items: (
-      getItems.all(order.id) as unknown as Array<{
-        product_name: string;
-        sku: string;
-        color: string;
-        size: string;
-        quantity: number;
-        unit_price_cents: number;
-        line_total_cents: number;
-      }>
-    ).map((item) => ({
+    items: (itemsByOrder.get(order.id) ?? []).map((item) => ({
       productName: item.product_name,
       sku: item.sku,
       color: item.color,
@@ -264,8 +302,8 @@ export function listLocalOrders() {
 }
 
 export function listLocalStorefrontProducts() {
-  return listLocalProducts()
-    .filter((product) => product.status === "active" && product.images.length > 0)
+  return listLocalProducts({ status: "active", imageLimit: 1 })
+    .filter((product) => product.images.length > 0)
     .map((product) => ({
       id: product.id,
       name: product.name,
@@ -293,36 +331,34 @@ export function listLocalStorefrontProducts() {
 }
 
 export function listLocalShopProducts() {
-  return listLocalProducts()
-    .filter((product) => product.status === "active")
-    .map((product) => ({
-      id: product.id,
-      slug: product.slug,
-      name: product.name,
-      description: product.description,
-      category: product.category,
-      collection: product.collection,
-      priceCents: product.priceCents,
-      discountedPriceCents: Math.round(product.priceCents * (1 - product.discountPercent / 100)),
-      discountPercent: product.discountPercent,
-      featured: product.featured,
-      newArrival: product.newArrival,
-      tags: product.tags,
-      createdAt: product.createdAt,
-      updatedAt: product.updatedAt,
-      images: product.images.map(({ id, dataUrl, altText, variantColor }) => ({
-        id,
-        dataUrl,
-        altText,
-        variantColor,
-      })),
-      variants: product.variants.map(({ id, size, color, stock }) => ({
-        id,
-        size,
-        color,
-        available: stock > 0,
-      })),
-    }));
+  return listLocalProducts({ status: "active", imageLimit: 2 }).map((product) => ({
+    id: product.id,
+    slug: product.slug,
+    name: product.name,
+    description: product.description,
+    category: product.category,
+    collection: product.collection,
+    priceCents: product.priceCents,
+    discountedPriceCents: Math.round(product.priceCents * (1 - product.discountPercent / 100)),
+    discountPercent: product.discountPercent,
+    featured: product.featured,
+    newArrival: product.newArrival,
+    tags: product.tags,
+    createdAt: product.createdAt,
+    updatedAt: product.updatedAt,
+    images: product.images.map(({ id, dataUrl, altText, variantColor }) => ({
+      id,
+      dataUrl,
+      altText,
+      variantColor,
+    })),
+    variants: product.variants.map(({ id, size, color, stock }) => ({
+      id,
+      size,
+      color,
+      available: stock > 0,
+    })),
+  }));
 }
 
 export function validateLocalCartLine(input: {
@@ -490,9 +526,7 @@ export function placeLocalOrder(input: {
 }
 
 export function getLocalStorefrontProduct(slug: string) {
-  const product = listLocalProducts().find(
-    (item) => item.slug === slug && item.status === "active",
-  );
+  const product = listLocalProducts({ status: "active", slug })[0];
   if (!product) return null;
   return {
     id: product.id,
@@ -618,6 +652,44 @@ export function archiveLocalProduct(id: string) {
       .prepare("UPDATE products SET status = 'archived', updated_at = ? WHERE id = ?")
       .run(new Date().toISOString(), id).changes > 0
   );
+}
+
+export function bulkUpdateLocalProducts(
+  ids: string[],
+  update:
+    | { action: "discount"; value: number }
+    | { action: "status"; value: "active" | "draft" }
+    | { action: "featured"; value: boolean }
+    | { action: "archive" },
+) {
+  const db = getLocalDatabase();
+  const statements = {
+    discount: db.prepare("UPDATE products SET discount_percent = ?, updated_at = ? WHERE id = ?"),
+    status: db.prepare("UPDATE products SET status = ?, updated_at = ? WHERE id = ?"),
+    featured: db.prepare("UPDATE products SET featured = ?, updated_at = ? WHERE id = ?"),
+    archive: db.prepare("UPDATE products SET status = 'archived', updated_at = ? WHERE id = ?"),
+  };
+  const now = new Date().toISOString();
+  let updated = 0;
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    for (const id of new Set(ids)) {
+      const result =
+        update.action === "archive"
+          ? statements.archive.run(now, id)
+          : update.action === "featured"
+            ? statements.featured.run(Number(update.value), now, id)
+            : update.action === "status"
+              ? statements.status.run(update.value, now, id)
+              : statements.discount.run(update.value, now, id);
+      updated += Number(result.changes);
+    }
+    db.exec("COMMIT");
+    return updated;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 }
 
 export function addLocalProductImage(input: {

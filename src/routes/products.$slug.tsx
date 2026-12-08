@@ -9,6 +9,7 @@ import { getStorefrontProduct, getStorefrontShopProducts } from "@/lib/local-adm
 import { colorSwatch, formatMoney } from "@/lib/storefront-utils";
 
 export const Route = createFileRoute("/products/$slug")({
+  staleTime: 15_000,
   loader: async ({ params }) => {
     const [product, products] = await Promise.all([
       getStorefrontProduct({ data: { slug: params.slug } }),
@@ -40,7 +41,10 @@ export const Route = createFileRoute("/products/$slug")({
           { title: "Product not found | COMFORT WARE" },
           { name: "description", content: "This COMFORT WARE piece is no longer available." },
           { property: "og:title", content: "Product not found | COMFORT WARE" },
-          { property: "og:description", content: "Explore the latest everyday essentials from COMFORT WARE." },
+          {
+            property: "og:description",
+            content: "Explore the latest everyday essentials from COMFORT WARE.",
+          },
           { property: "og:type", content: "website" },
           { name: "twitter:card", content: "summary_large_image" },
         ],

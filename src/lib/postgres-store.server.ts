@@ -39,7 +39,12 @@ export function hasPostgresStore() {
 function db() {
   const connectionString = process.env["DATABASE_URL"];
   if (!connectionString) throw new Error("DATABASE_URL is not configured on the server.");
-  client ??= postgres(connectionString, { ssl: "require", max: 5, idle_timeout: 20, connect_timeout: 15 });
+  client ??= postgres(connectionString, {
+    ssl: "require",
+    max: 5,
+    idle_timeout: 20,
+    connect_timeout: 15,
+  });
   return client;
 }
 
@@ -54,10 +59,17 @@ function dataUrl(image: Pick<ImageRow, "mime_type" | "data">) {
 async function loadProduct(row: ProductRow) {
   const sql = db();
   const [variants, images] = await Promise.all([
-    sql<VariantRow[]>`SELECT id, sku, size, color, stock FROM public.product_variants WHERE product_id = ${row.id}::uuid ORDER BY color, size`,
-    sql<ImageRow[]>`SELECT id, file_name, mime_type, alt_text, variant_color, data, created_at FROM public.product_images WHERE product_id = ${row.id}::uuid ORDER BY created_at`,
+    sql<
+      VariantRow[]
+    >`SELECT id, sku, size, color, stock FROM public.product_variants WHERE product_id = ${row.id}::uuid ORDER BY color, size`,
+    sql<
+      ImageRow[]
+    >`SELECT id, file_name, mime_type, alt_text, variant_color, data, created_at FROM public.product_images WHERE product_id = ${row.id}::uuid ORDER BY created_at`,
   ]);
-  const normalizedVariants = variants.map((variant) => ({ ...variant, stock: Number(variant.stock) }));
+  const normalizedVariants = variants.map((variant) => ({
+    ...variant,
+    stock: Number(variant.stock),
+  }));
   const normalizedImages = images.map((image) => ({
     id: image.id,
     fileName: image.file_name,
@@ -87,11 +99,80 @@ async function loadProduct(row: ProductRow) {
   };
 }
 
-async function listProducts() {
-  const rows = (await db()`SELECT id, slug, name, description, category, collection, price_cents,
-    discount_percent, status, featured, new_arrival, tags_json, created_at, updated_at
-    FROM public.products ORDER BY updated_at DESC`) as unknown as ProductRow[];
-  return Promise.all(rows.map(loadProduct));
+async function listProducts(options: { imageLimit?: number; activeOnly?: boolean } = {}) {
+  const rows = (options.activeOnly
+    ? await db()`SELECT id, slug, name, description, category, collection, price_cents,
+        discount_percent, status, featured, new_arrival, tags_json, created_at, updated_at
+        FROM public.products WHERE status = 'active' ORDER BY updated_at DESC`
+    : await db()`SELECT id, slug, name, description, category, collection, price_cents,
+        discount_percent, status, featured, new_arrival, tags_json, created_at, updated_at
+        FROM public.products ORDER BY updated_at DESC`) as unknown as ProductRow[];
+  if (!rows.length) return [];
+
+  const productIds = rows.map((product) => product.id);
+  const [variantRows, imageRows] = (await Promise.all([
+    db()`SELECT product_id, id, sku, size, color, stock FROM public.product_variants
+      WHERE product_id = ANY(${productIds}::uuid[]) ORDER BY color, size`,
+    options.imageLimit
+      ? db()`SELECT product_id, id, file_name, mime_type, alt_text, variant_color, data, created_at
+          FROM (
+            SELECT product_id, id, file_name, mime_type, alt_text, variant_color, data, created_at,
+              row_number() OVER (PARTITION BY product_id ORDER BY created_at, id) AS image_rank
+            FROM public.product_images WHERE product_id = ANY(${productIds}::uuid[])
+          ) AS ranked WHERE image_rank <= ${options.imageLimit} ORDER BY product_id, image_rank`
+      : db()`SELECT product_id, id, file_name, mime_type, alt_text, variant_color, data, created_at
+          FROM public.product_images WHERE product_id = ANY(${productIds}::uuid[]) ORDER BY created_at, id`,
+  ])) as unknown as [
+    Array<VariantRow & { product_id: string }>,
+    Array<ImageRow & { product_id: string }>,
+  ];
+
+  const variantsByProduct = new Map<string, VariantRow[]>();
+  const imagesByProduct = new Map<string, ImageRow[]>();
+  for (const variant of variantRows) {
+    const items = variantsByProduct.get(variant.product_id) ?? [];
+    items.push(variant);
+    variantsByProduct.set(variant.product_id, items);
+  }
+  for (const image of imageRows) {
+    const items = imagesByProduct.get(image.product_id) ?? [];
+    items.push(image);
+    imagesByProduct.set(image.product_id, items);
+  }
+
+  return rows.map((row) => {
+    const variants = (variantsByProduct.get(row.id) ?? []).map((variant) => ({
+      ...variant,
+      stock: Number(variant.stock),
+    }));
+    const images = (imagesByProduct.get(row.id) ?? []).map((image) => ({
+      id: image.id,
+      fileName: image.file_name,
+      mimeType: image.mime_type,
+      altText: image.alt_text,
+      variantColor: image.variant_color,
+      dataUrl: dataUrl(image),
+    }));
+    return {
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      description: row.description,
+      category: row.category,
+      collection: row.collection,
+      priceCents: Number(row.price_cents),
+      discountPercent: Number(row.discount_percent),
+      status: row.status,
+      featured: Boolean(row.featured),
+      newArrival: Boolean(row.new_arrival),
+      tags: Array.isArray(row.tags_json) ? row.tags_json : [],
+      createdAt: iso(row.created_at),
+      updatedAt: iso(row.updated_at),
+      stockTotal: variants.reduce((total, variant) => total + variant.stock, 0),
+      variants,
+      images,
+    };
+  });
 }
 
 export async function listPostgresProducts() {
@@ -99,40 +180,65 @@ export async function listPostgresProducts() {
 }
 
 export async function listPostgresOrders() {
-  const orders = await db()`SELECT id, customer_name, email, phone, city, address, payment_method,
-    status, subtotal_cents, created_at FROM public.orders ORDER BY created_at DESC`;
-  return Promise.all(
-    orders.map(async (order) => {
-      const items = await db()`SELECT product_name, sku, color, size, quantity, unit_price_cents,
-        line_total_cents FROM public.order_items WHERE order_id = ${order.id}::uuid ORDER BY id`;
-      return {
-        id: order.id,
-        customerName: order.customer_name,
-        email: order.email,
-        phone: order.phone,
-        city: order.city,
-        address: order.address,
-        paymentMethod: order.payment_method,
-        status: order.status,
-        subtotalCents: Number(order.subtotal_cents),
-        createdAt: iso(order.created_at as Date | string),
-        items: items.map((item) => ({
-          productName: item.product_name,
-          sku: item.sku,
-          color: item.color,
-          size: item.size,
-          quantity: Number(item.quantity),
-          unitPriceCents: Number(item.unit_price_cents),
-          lineTotalCents: Number(item.line_total_cents),
-        })),
-      };
-    }),
-  );
+  const orders = (await db()`SELECT id, customer_name, email, phone, city, address, payment_method,
+    status, subtotal_cents, created_at FROM public.orders ORDER BY created_at DESC`) as unknown as Array<{
+    id: string;
+    customer_name: string;
+    email: string;
+    phone: string;
+    city: string;
+    address: string;
+    payment_method: string;
+    status: string;
+    subtotal_cents: number;
+    created_at: Date | string;
+  }>;
+  if (!orders.length) return [];
+  const orderIds = orders.map((order) => order.id);
+  const orderItems = (await db()`SELECT order_id, product_name, sku, color, size, quantity,
+    unit_price_cents, line_total_cents FROM public.order_items
+    WHERE order_id = ANY(${orderIds}::uuid[]) ORDER BY order_id, id`) as unknown as Array<{
+    order_id: string;
+    product_name: string;
+    sku: string;
+    color: string;
+    size: string;
+    quantity: number;
+    unit_price_cents: number;
+    line_total_cents: number;
+  }>;
+  const itemsByOrder = new Map<string, typeof orderItems>();
+  for (const item of orderItems) {
+    const items = itemsByOrder.get(item.order_id) ?? [];
+    items.push(item);
+    itemsByOrder.set(item.order_id, items);
+  }
+  return orders.map((order) => ({
+    id: order.id,
+    customerName: order.customer_name,
+    email: order.email,
+    phone: order.phone,
+    city: order.city,
+    address: order.address,
+    paymentMethod: order.payment_method,
+    status: order.status,
+    subtotalCents: Number(order.subtotal_cents),
+    createdAt: iso(order.created_at as Date | string),
+    items: (itemsByOrder.get(order.id) ?? []).map((item) => ({
+      productName: item.product_name,
+      sku: item.sku,
+      color: item.color,
+      size: item.size,
+      quantity: Number(item.quantity),
+      unitPriceCents: Number(item.unit_price_cents),
+      lineTotalCents: Number(item.line_total_cents),
+    })),
+  }));
 }
 
 export async function listPostgresStorefrontProducts() {
-  return (await listProducts())
-    .filter((product) => product.status === "active" && product.images.length > 0)
+  return (await listProducts({ activeOnly: true, imageLimit: 1 }))
+    .filter((product) => product.images.length > 0)
     .map((product) => ({
       id: product.id,
       name: product.name,
@@ -158,36 +264,34 @@ export async function listPostgresStorefrontProducts() {
 }
 
 export async function listPostgresShopProducts() {
-  return (await listProducts())
-    .filter((product) => product.status === "active")
-    .map((product) => ({
-      id: product.id,
-      slug: product.slug,
-      name: product.name,
-      description: product.description,
-      category: product.category,
-      collection: product.collection,
-      priceCents: product.priceCents,
-      discountedPriceCents: Math.round(product.priceCents * (1 - product.discountPercent / 100)),
-      discountPercent: product.discountPercent,
-      featured: product.featured,
-      newArrival: product.newArrival,
-      tags: product.tags,
-      createdAt: product.createdAt,
-      updatedAt: product.updatedAt,
-      images: product.images.map(({ id, dataUrl: imageDataUrl, altText, variantColor }) => ({
-        id,
-        dataUrl: imageDataUrl,
-        altText,
-        variantColor,
-      })),
-      variants: product.variants.map(({ id, size, color, stock }) => ({
-        id,
-        size,
-        color,
-        available: stock > 0,
-      })),
-    }));
+  return (await listProducts({ activeOnly: true, imageLimit: 2 })).map((product) => ({
+    id: product.id,
+    slug: product.slug,
+    name: product.name,
+    description: product.description,
+    category: product.category,
+    collection: product.collection,
+    priceCents: product.priceCents,
+    discountedPriceCents: Math.round(product.priceCents * (1 - product.discountPercent / 100)),
+    discountPercent: product.discountPercent,
+    featured: product.featured,
+    newArrival: product.newArrival,
+    tags: product.tags,
+    createdAt: product.createdAt,
+    updatedAt: product.updatedAt,
+    images: product.images.map(({ id, dataUrl: imageDataUrl, altText, variantColor }) => ({
+      id,
+      dataUrl: imageDataUrl,
+      altText,
+      variantColor,
+    })),
+    variants: product.variants.map(({ id, size, color, stock }) => ({
+      id,
+      size,
+      color,
+      available: stock > 0,
+    })),
+  }));
 }
 
 export async function getPostgresStorefrontProduct(slug: string) {
@@ -233,9 +337,12 @@ export async function validatePostgresCartLine(input: {
   if (!product) throw new Error("This product is no longer available.");
   const variant = product.variants.find((item) => item.id === input.variantId);
   if (!variant) throw new Error("This size and color combination is no longer available.");
-  if (input.quantity > variant.stock) throw new Error("There is not enough stock for that quantity.");
+  if (input.quantity > variant.stock)
+    throw new Error("There is not enough stock for that quantity.");
   const image =
-    product.images.find((item) => item.variantColor?.toLowerCase() === variant.color.toLowerCase()) ??
+    product.images.find(
+      (item) => item.variantColor?.toLowerCase() === variant.color.toLowerCase(),
+    ) ??
     product.images.find((item) => !item.variantColor) ??
     product.images[0];
   return {
@@ -293,12 +400,17 @@ export async function placePostgresOrder(input: {
       if (!row || row.status !== "active")
         throw new Error("A product in your bag is no longer available.");
       if (Number(row.stock) < item.quantity)
-        throw new Error(`Not enough stock remains for ${row.product_name} (${row.color}, ${row.size}).`);
-      const unitPriceCents = Math.round(Number(row.price_cents) * (1 - Number(row.discount_percent) / 100));
+        throw new Error(
+          `Not enough stock remains for ${row.product_name} (${row.color}, ${row.size}).`,
+        );
+      const unitPriceCents = Math.round(
+        Number(row.price_cents) * (1 - Number(row.discount_percent) / 100),
+      );
       const lineTotalCents = unitPriceCents * item.quantity;
       const updated = await tx`UPDATE public.product_variants SET stock = stock - ${item.quantity}
         WHERE id = ${item.variantId}::uuid AND stock >= ${item.quantity} RETURNING id`;
-      if (!updated.length) throw new Error("Stock changed while placing the order. Please review your bag.");
+      if (!updated.length)
+        throw new Error("Stock changed while placing the order. Please review your bag.");
       subtotalCents += lineTotalCents;
       itemCount += item.quantity;
       orderItems.push({
@@ -340,12 +452,13 @@ export async function savePostgresProduct(input: LocalProductInput) {
   const slug = `${slugBase}-${id.slice(0, 8)}`;
   await db().begin(async (tx) => {
     const existing = await tx`SELECT created_at FROM public.products WHERE id = ${id}::uuid`;
-    const oldVariants = (await tx`SELECT id, sku, size, color FROM public.product_variants WHERE product_id = ${id}::uuid`) as unknown as Array<{
-      id: string;
-      sku: string;
-      size: string;
-      color: string;
-    }>;
+    const oldVariants =
+      (await tx`SELECT id, sku, size, color FROM public.product_variants WHERE product_id = ${id}::uuid`) as unknown as Array<{
+        id: string;
+        sku: string;
+        size: string;
+        color: string;
+      }>;
     await tx`INSERT INTO public.products (id, slug, name, description, category, collection,
       price_cents, discount_percent, status, featured, new_arrival, tags_json, created_at, updated_at)
       VALUES (${id}::uuid, ${slug}, ${input.name}, ${input.description}, ${input.category},
@@ -381,6 +494,38 @@ export async function archivePostgresProduct(id: string) {
   return result.length > 0;
 }
 
+export async function bulkUpdatePostgresProducts(
+  ids: string[],
+  update:
+    | { action: "discount"; value: number }
+    | { action: "status"; value: "active" | "draft" }
+    | { action: "featured"; value: boolean }
+    | { action: "archive" },
+) {
+  const uniqueIds = [...new Set(ids)];
+  let rows: Array<{ id: string }>;
+  switch (update.action) {
+    case "discount":
+      rows =
+        await db()`UPDATE public.products SET discount_percent = ${update.value}, updated_at = now()
+        WHERE id = ANY(${uniqueIds}::uuid[]) RETURNING id`;
+      break;
+    case "status":
+      rows = await db()`UPDATE public.products SET status = ${update.value}, updated_at = now()
+        WHERE id = ANY(${uniqueIds}::uuid[]) RETURNING id`;
+      break;
+    case "featured":
+      rows = await db()`UPDATE public.products SET featured = ${update.value}, updated_at = now()
+        WHERE id = ANY(${uniqueIds}::uuid[]) RETURNING id`;
+      break;
+    case "archive":
+      rows = await db()`UPDATE public.products SET status = 'archived', updated_at = now()
+        WHERE id = ANY(${uniqueIds}::uuid[]) RETURNING id`;
+      break;
+  }
+  return rows.length;
+}
+
 export async function addPostgresProductImage(input: {
   productId: string;
   fileName: string;
@@ -389,7 +534,8 @@ export async function addPostgresProductImage(input: {
   variantColor?: string;
   bytes: Uint8Array;
 }) {
-  const exists = await db()`SELECT id FROM public.products WHERE id = ${input.productId}::uuid LIMIT 1`;
+  const exists =
+    await db()`SELECT id FROM public.products WHERE id = ${input.productId}::uuid LIMIT 1`;
   if (!exists.length) throw new Error("Product not found.");
   const id = randomUUID();
   await db()`INSERT INTO public.product_images

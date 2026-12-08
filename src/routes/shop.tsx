@@ -9,17 +9,20 @@ import { getStorefrontShopProducts } from "@/lib/local-admin.functions";
 
 export const Route = createFileRoute("/shop")({
   loader: () => getStorefrontShopProducts(),
+  staleTime: 15_000,
   head: () => ({
     meta: [
       { title: "Shop the collection | COMFORT WARE" },
       {
         name: "description",
-        content: "Explore everyday clothing with a contemporary Karachi-inspired point of view from COMFORT WARE.",
+        content:
+          "Explore everyday clothing with a contemporary Karachi-inspired point of view from COMFORT WARE.",
       },
       { property: "og:title", content: "Shop the collection | COMFORT WARE" },
       {
         property: "og:description",
-        content: "A considered edit of everyday essentials, inspired by the movement and calm of the coast.",
+        content:
+          "A considered edit of everyday essentials, inspired by the movement and calm of the coast.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
